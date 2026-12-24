@@ -330,6 +330,15 @@ static void draw_options(GAME* game, Settings s, SettingsPage page, int sheet)
     }
 }
 
+/* Just the checkered background, for other things drawn on the bottom screen. */
+void bottom_ui_backdrop(GAME* game)
+{
+    PxRect screen = { 0, 0, BOTTOM_SCREEN_W, BOTTOM_SCREEN_H };
+
+    screen_view(game->graph);
+    checker(game->graph, screen);
+}
+
 static void build(GAME* game, const void* context)
 {
     BottomUiModel m = *(const BottomUiModel*)context;

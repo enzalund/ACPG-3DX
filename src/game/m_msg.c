@@ -91,7 +91,17 @@ static void mMsg_Draw_Window(mMsg_Window_c* msg_p, GAME* game) {
             mMsg_draw_font(msg_p, game);
         }
 
+        #ifdef TARGET_3DS
+        {
+            extern int bottom3ds_take_choice(void* choice);
+
+            if (!msg_p->choice_window.window_visible_flag || !bottom3ds_take_choice(&msg_p->choice_window)) {
+                mChoice_Draw(&msg_p->choice_window, game, mFont_MODE_FONT);
+            }
+        }
+#else
         mChoice_Draw(&msg_p->choice_window, game, mFont_MODE_FONT);
+#endif
     }
 }
 
@@ -146,14 +156,49 @@ extern void mMsg_3ds_draw_nameplate(GRAPH* graph, u8 r, u8 g, u8 b) {
 #include "m_choice.h"
 #include "m_event.h"
 
-/* What a tap on the bottom screen should press: 0 nothing, 1 A, 2 B. */
-extern int ac3ds_dialogue_button(void) {
+#define CHOICE_ZOOM 1.2f
+
+extern void ac3ds_choice_build(GAME* game, const void* context) {
+    extern f32 ac3ds_menu_zoom;
+    mChoice_c* choice = (mChoice_c*)context;
+    mChoice_c saved = *choice;
+    f32 dx = 160.0f - choice->center_x; /* draw it mid-screen */
+    f32 dy = 36.0f + 8.0f * choice->data.choice_num - choice->center_y; /* near the top */
+
+    choice->center_x += dx;
+    choice->center_y += dy;
+
+    extern void bottom_ui_backdrop(GAME* game);
+    bottom_ui_backdrop(game);
+    ac3ds_menu_zoom = CHOICE_ZOOM;
+    mChoice_Draw(choice, game, mFont_MODE_POLY);
+    ac3ds_menu_zoom = 1.0f;
+
+    *choice = saved;
+}
+
+extern int ac3ds_dialogue_busy(void) {
+    return mEv_IsTitleDemo() || !mMsg_Check_MainHide(mMsg_Get_base_window_p());
+}
+
+/* What a new touch at (px, py) should press: 0 nothing, 1 A, 2 B. */
+extern int ac3ds_dialogue_button(int px, int py) {
+    mChoice_c* choice = mChoice_Get_base_window_p();
+
+    if (mChoice_check_main_normal(choice)) {
+        f32 y = 120.0f + (py - 120) / CHOICE_ZOOM;
+        /* the text's position is relative to the window's centre */
+        f32 top = 36.0f + 8.0f * choice->data.choice_num + (choice->text_y - 120.0f);
+
+        if (px > 40 && px < 280 && y >= top && y < top + 16.0f * choice->data.choice_num) {
+            choice->selected_choice_idx = (int)((y - top) / 16.0f);
+            return 1;
+        }
+        return 0;
+    }
     if (mEv_IsTitleDemo()) {
         return 1;
     }
-    if (!mMsg_Check_MainHide(mMsg_Get_base_window_p()) && !mChoice_check_main_normal(mChoice_Get_base_window_p())) {
-        return 2;
-    }
-    return 0;
+    return ac3ds_dialogue_busy() ? 2 : 0;
 }
 #endif

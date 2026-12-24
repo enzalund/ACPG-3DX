@@ -68,6 +68,7 @@ static struct {
     aptHookCookie apt_hook;
     void* menu;     /* waiting to be drawn this frame */
     bool menu_open; /* the bottom screen is showing it */
+    void* choice;   /* answer choices waiting to be drawn */
 } B;
 
 static void on_apt(APT_HookType type, void* param)
@@ -208,19 +209,36 @@ static void touch_map(int x, int y)
 
 extern void mTG_3ds_stylus(int down, int px, int py);
 
-extern int ac3ds_dialogue_button(void);
+extern int ac3ds_dialogue_button(int px, int py);
+extern int ac3ds_dialogue_busy(void);
+extern void ac3ds_choice_build(struct game_s* game, const void* context);
 
-int bottom3ds_tap_button(void)
+int bottom3ds_tap_button(int touching)
 {
-    if (!B.ready || B.menu_open) {
-        return 0; /* menus handle their own taps */
+    static int was_touching, button;
+
+    if (touching && !was_touching) { /* decide once per touch */
+        touchPosition t;
+
+        hidTouchRead(&t);
+        button = (B.ready && !B.menu_open) ? ac3ds_dialogue_button(t.px, t.py) : 0;
     }
-    return ac3ds_dialogue_button();
+    was_touching = touching;
+    return touching ? button : 0;
+}
+
+int bottom3ds_take_choice(void* choice)
+{
+    if (!B.ready || B.view == BOTTOM_DEBUG || B.menu_open) {
+        return 0;
+    }
+    B.choice = choice;
+    return 1;
 }
 
 void bottom3ds_touch(int x, int y)
 {
-    if (bottom3ds_tap_button() != 0) {
+    if (!B.menu_open && ac3ds_dialogue_busy()) {
         return;
     }
     if (!B.ready) {
@@ -386,6 +404,21 @@ bool bottom3ds_draw(void)
     }
     if (menu != NULL) {
         return draw_menu(menu);
+    }
+        if (B.choice != NULL) {
+        void* choice = B.choice;
+
+        B.choice = NULL;
+        backlight3ds_scan(false, true);
+        if (gpuCmdBufSize - gpuCmdBufOffset < MIN_CMDBUF_WORDS) {
+            return false;
+        }
+        C3D_RenderTargetClear(B.target, C3D_CLEAR_ALL, COLOR_BG, CLEAR_DEPTH);
+        C3D_FrameDrawOn(B.target);
+        gxr_set_target(BOTTOM_SCREEN_W, BOTTOM_SCREEN_H);
+        bottom_dl_render(ac3ds_choice_build, choice);
+        B.dirty = true; /* redraw the map afterwards */
+        return true;
     }
     Shown now = current();
     B.frames_since_draw++;
