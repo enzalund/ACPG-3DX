@@ -7850,7 +7850,8 @@ static void mTG_3ds_tap_cursor(Submenu* submenu, mSM_MenuInfo_c* menu_info, mTG_
     s_tap_frames = 0;
 
     if (ready && mTG_3ds_point(submenu, menu_info, tag, s_tap_x, s_tap_y)) {
-        s_press_frames = 3; /* let the hand get there */
+        tag->scale = 1.0f; /* don't wait for the item's name tag to grow first */
+        *trigger |= BUTTON_A;
     }
 }
 
@@ -8247,11 +8248,15 @@ static int mTG_normal_move(Submenu* submenu, mSM_MenuInfo_c* menu_info, mTG_Ovl_
             return TRUE;
         }
 
-        if (tag_ovl->sel_tag_idx == 1 && main_tag->arrow_dir != 0) {
+        #ifdef TARGET_3DS
+          tag->scale += 0.35f * dt;
+        #else
+          if (tag_ovl->sel_tag_idx == 1 && main_tag->arrow_dir != 0) {
             tag->scale += 0.185f * dt;
-        } else {
+          } else {
             tag->scale += 0.125f * dt;
-        }
+          }
+        #endif
 
         if (tag->scale > 1.0f) {
             tag->scale = 1.0f;
