@@ -69,6 +69,7 @@ static struct {
     void* menu;     /* waiting to be drawn this frame */
     bool menu_open; /* the bottom screen is showing it */
     void* choice;   /* answer choices waiting to be drawn */
+    bool choice_up; /* they're on screen: nothing else responds */
 } B;
 
 static void on_apt(APT_HookType type, void* param)
@@ -213,6 +214,25 @@ extern int ac3ds_dialogue_button(int px, int py);
 extern int ac3ds_dialogue_busy(void);
 extern void ac3ds_choice_build(struct game_s* game, const void* context);
 
+/* Is this touch on the Options button, or on something in the open Options screen? Those work during
+ * dialogue and don't advance it. The same area counts on every page, whichever touch code runs first. */
+static bool on_options_control(int x, int y)
+{
+    if (B.choice_up) {
+        return false;
+    }
+    if (bottom_layout_button_at(x, y) == BOTTOM_BUTTON_OPTIONS) {
+        return true;
+    }
+    if (B.view != BOTTOM_OPTIONS) {
+        return false;
+    }
+    int pages = settings_page_count(AC3DS_DEBUG);
+    return (pages > 1 && bottom_layout_page_tab_at(x, y, pages) >= 0) ||
+           bottom_layout_option_at(x, y, BOTTOM_LAYOUT_OPTION_ROWS, false) >= 0 ||
+           bottom_layout_pager_at(x, y) != BOTTOM_PAGER_NONE;
+}
+
 int bottom3ds_tap_button(int touching)
 {
     static int was_touching, button;
@@ -221,7 +241,7 @@ int bottom3ds_tap_button(int touching)
         touchPosition t;
 
         hidTouchRead(&t);
-        button = (B.ready && !B.menu_open) ? ac3ds_dialogue_button(t.px, t.py) : 0;
+        button = (B.ready && !B.menu_open && !on_options_control(t.px, t.py)) ? ac3ds_dialogue_button(t.px, t.py) : 0;
     }
     was_touching = touching;
     return touching ? button : 0;
@@ -238,7 +258,7 @@ int bottom3ds_take_choice(void* choice)
 
 void bottom3ds_touch(int x, int y)
 {
-    if (!B.menu_open && ac3ds_dialogue_busy()) {
+    if (B.choice_up || (!B.menu_open && ac3ds_dialogue_busy() && !on_options_control(x, y))) {
         return;
     }
     if (!B.ready) {
@@ -402,6 +422,7 @@ bool bottom3ds_draw(void)
     if (!B.ready || B.view == BOTTOM_DEBUG) {
         return false;
     }
+    B.choice_up = B.choice != NULL;
     if (menu != NULL) {
         return draw_menu(menu);
     }

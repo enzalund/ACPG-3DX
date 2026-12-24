@@ -330,13 +330,16 @@ static void draw_options(GAME* game, Settings s, SettingsPage page, int sheet)
     }
 }
 
+static bool s_hide_buttons; /* set while answer choices are drawn on top */
 static void build(GAME* game, const void* context)
 {
     BottomUiModel m = *(const BottomUiModel*)context;
     screen_view(game->graph);
     PxRect screen = { 0, 0, BOTTOM_SCREEN_W, BOTTOM_SCREEN_H };
     checker(game->graph, screen);
-    draw_buttons(game, m.page, m.save_available); /* before the map: its drawing leaves its own views set */
+    if (!s_hide_buttons) {
+        draw_buttons(game, m.page, m.save_available);
+    } /* before the map: its drawing leaves its own views set */
     if (m.page == BOTTOM_PAGE_OPTIONS) {
         draw_options(game, m.settings, m.options_page, m.options_sheet);
     } else {
@@ -351,9 +354,10 @@ void bottom_ui_set_under(BottomUiModel model)
     s_under = model;
 }
 
-/* The map screen, for other things drawn on top of it. */
+/* The map or Options screen, without its buttons, for other things drawn on top of it. */
 void bottom_ui_backdrop(GAME* game)
 {
+    s_under.save_available = false; /* show the book, but no Save button */
     build(game, &s_under);
     screen_view(game->graph); /* the map leaves its own view set */
 }
