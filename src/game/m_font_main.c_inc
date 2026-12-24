@@ -597,11 +597,19 @@ extern f32 mFont_SetLineStrings(
   );
 }
 
+#ifdef TARGET_3DS
+/* Above 1 while a menu is being enlarged on the bottom screen. */
+f32 ac3ds_menu_zoom = 1.0f;
+#define MENU_ZOOM ac3ds_menu_zoom
+#else
+#define MENU_ZOOM 1.0f
+#endif
+
 extern void mFont_CulcOrthoMatrix(Mtx* m) {
   guOrtho(
     m,
-    NHALF_SCR_WIDTH * mFont_SCALE_F, HALF_SCR_WIDTH * mFont_SCALE_F,
-    NHALF_SCR_HEIGHT * mFont_SCALE_F, HALF_SCR_HEIGHT * mFont_SCALE_F,
+    NHALF_SCR_WIDTH * mFont_SCALE_F / MENU_ZOOM, HALF_SCR_WIDTH * mFont_SCALE_F / MENU_ZOOM,
+    NHALF_SCR_HEIGHT * mFont_SCALE_F / MENU_ZOOM, HALF_SCR_HEIGHT * mFont_SCALE_F / MENU_ZOOM,
     -800.0f, 800.0f,
     1.0f
   );
@@ -610,7 +618,14 @@ extern void mFont_CulcOrthoMatrix(Mtx* m) {
 extern void mFont_SetMatrix(GRAPH* graph, int mode) {
   static Mtx mtx_projection;
   static int first = TRUE;
+  Mtx* projection = &mtx_projection;
 
+#ifdef TARGET_3DS
+  if (ac3ds_menu_zoom != 1.0f) {
+    projection = GRAPH_ALLOC_TYPE(graph, Mtx, 1);
+    mFont_CulcOrthoMatrix(projection);
+  } else
+#endif
   if (first) {
     mFont_CulcOrthoMatrix(&mtx_projection);
     first = FALSE;
@@ -622,11 +637,11 @@ extern void mFont_SetMatrix(GRAPH* graph, int mode) {
   OPEN_DISP(graph);
 
   if (mode == 1) {
-    gSPMatrix(NOW_FONT_DISP++, &mtx_projection, G_MTX_PROJECTION | G_MTX_LOAD | G_MTX_NOPUSH);
+    gSPMatrix(NOW_FONT_DISP++, projection, G_MTX_PROJECTION | G_MTX_LOAD | G_MTX_NOPUSH);
     gSPMatrix(NOW_FONT_DISP++, &Mtx_clear, G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH);
   }
   else {
-    gSPMatrix(NOW_POLY_OPA_DISP++, &mtx_projection, G_MTX_PROJECTION | G_MTX_LOAD | G_MTX_NOPUSH);
+    gSPMatrix(NOW_POLY_OPA_DISP++, projection, G_MTX_PROJECTION | G_MTX_LOAD | G_MTX_NOPUSH);
     gSPMatrix(NOW_POLY_OPA_DISP++, &Mtx_clear, G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH);
   }
   

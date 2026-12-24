@@ -128,6 +128,17 @@ static void mSM_change_view(GRAPH* graph, f32 eye_dist, f32 y_lookAt, f32 vp_x, 
 
         viewport->vp.vtrans[3] = 0;
         viewport->vp.vscale[3] = 0;
+
+#ifdef TARGET_3DS
+        {
+            /* Grow 3D parts (your character, the held item) around the screen centre, like the rest. */
+            extern f32 ac3ds_menu_zoom;
+            viewport->vp.vscale[0] *= ac3ds_menu_zoom;
+            viewport->vp.vscale[1] *= ac3ds_menu_zoom;
+            viewport->vp.vtrans[0] = 640 + (viewport->vp.vtrans[0] - 640) * ac3ds_menu_zoom;
+            viewport->vp.vtrans[1] = 480 + (viewport->vp.vtrans[1] - 480) * ac3ds_menu_zoom;
+        }
+#endif
     }
 
     OPEN_DISP(graph);
@@ -449,6 +460,16 @@ static void mSM_set_dl_item(GRAPH* graph, f32 x, f32 y, f32 scale, mSM_inventory
     x = (160.0f + (f32)t) - scale * 12.0f;
     y = (120.0f - y) - scale * 12.0f;
     scale_factor = (int)((1.0f / scale) * 1365.333333333f);
+    #ifdef TARGET_3DS
+      {
+        /* Icons skip the menu's matrix, so enlarge them by hand around the screen centre. */
+        extern f32 ac3ds_menu_zoom;
+        x = 160.0f + (x - 160.0f) * ac3ds_menu_zoom;
+        y = 120.0f + (y - 120.0f) * ac3ds_menu_zoom;
+        scale *= ac3ds_menu_zoom;
+        scale_factor = (int)((1.0f / scale) * 1365.333333333f);
+      }
+  #endif
 
     /* Draw 2D rectangle with icon texture */
     if (x < 320.0f) {

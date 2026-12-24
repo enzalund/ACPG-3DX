@@ -430,8 +430,8 @@ extern void mSM_submenu_draw(Submenu* submenu, GAME* game) {
     if (submenu->mode >= mSM_MODE_PRERENDER_DONE && submenu->process_status == mSM_PROCESS_PLAY &&
         SubmenuArea_visit == &SubmenuArea_dlftbl[mSM_DLF_SUBMENU_OVL]) {
 #ifdef TARGET_3DS
-        /* The inventory is drawn later, on the bottom screen. */
-        if (submenu->current_menu_type == mSM_OVL_INVENTORY && bottom3ds_take_menu(submenu)) {
+        /* Menus are drawn later, on the bottom screen. */
+        if (bottom3ds_take_menu(submenu)) {
             return;
         }
 #endif
