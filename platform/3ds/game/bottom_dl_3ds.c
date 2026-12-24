@@ -79,7 +79,7 @@ void bottom_dl_build_menu(GAME* game, const void* context)
 {
     Submenu* submenu = (Submenu*)context;
     int type = submenu->current_menu_type;
-    if (type == mSM_OVL_WARNING || type == mSM_OVL_MAILBOX) {
+    if (type == mSM_OVL_WARNING || type == mSM_OVL_MAILBOX || type == mSM_OVL_EDITENDCHK) {
       type = submenu->overlay->menu_info[type].pre_menu_type; /* the menu underneath */
     }
     if (type == mSM_OVL_NONE) {

@@ -7729,6 +7729,21 @@ extern void mTG_3ds_stylus(int down, int px, int py) {
     s_down = down;
 }
 
+/* Can whatever is in the hand go in this slot? */
+static int mTG_3ds_can_drop(Submenu* submenu, int table, int idx) {
+    mHD_Ovl_c* hand_ovl = submenu->overlay->hand_ovl;
+
+    if (mTG_check_hand_condition(submenu)) {
+        return TRUE; /* empty hand */
+    }
+    if (hand_ovl->info.item == EMPTY_NO && !mMl_check_not_used_mail(&hand_ovl->info.mail)) {
+        return table == mTG_TABLE_MAIL || table == mTG_TABLE_CPMAIL; /* letters only go in letter slots */
+    }
+    if (table == mTG_TABLE_MAIL) {
+        return !mMl_check_not_used_mail(&Now_Private->mail[idx]); /* a present needs a letter */
+    }
+    return table != mTG_TABLE_CPMAIL;
+}
 /* Moves the cursor to the slot at (x, y). Returns FALSE if there's no slot there. */
 static int mTG_3ds_point(Submenu* submenu, mSM_MenuInfo_c* menu_info, mTG_tag_c* tag, f32 x, f32 y) {
     static const int tables[] = { mTG_TABLE_ITEM, mTG_TABLE_MAIL,  mTG_TABLE_MONEY,   mTG_TABLE_PLAYER,
@@ -7763,6 +7778,9 @@ static int mTG_3ds_point(Submenu* submenu, mSM_MenuInfo_c* menu_info, mTG_tag_c*
             f32 dy;
             f32 d;
 
+            if (!mTG_3ds_can_drop(submenu, table, idx)) {
+              continue;
+            }
             mTG_set_hand_pos(submenu, pos, table, idx);
             dx = x - (pos[0] + menu_info->position[0]) * 0.975f;
             dy = y - (pos[1] + menu_info->position[1]);
@@ -7842,7 +7860,15 @@ static void mTG_3ds_tap_cursor(Submenu* submenu, mSM_MenuInfo_c* menu_info, mTG_
                 int on_slot = mTG_3ds_point(submenu, menu_info, tag, s_now_x, s_now_y);
 
                 if (!s_down) {
-                    s_drag = on_slot ? DRAG_PUT_DOWN : DRAG_TIDY;
+                    if (!on_slot) { /* put it back where it came from */
+                      int from = hand_ovl->info.hold_tbl;
+
+                      tag->table = from;
+                      tag->tag_col = hand_ovl->info.hold_idx % mTG_table_data[from].col_num;
+                      tag->tag_row = hand_ovl->info.hold_idx / mTG_table_data[from].col_num;
+                      mTG_init_tag_data_item_win(submenu);
+                    }
+                    s_drag = DRAG_PUT_DOWN;
                     s_drag_wait = 2;
                 }
             }
