@@ -2863,7 +2863,11 @@ static int Player_actor_CheckPlayer_AbleOutItem(int main_index) {
             mPlayer_ABLE_ITEM_NONE,
             mPlayer_ABLE_ITEM_NONE,
             mPlayer_ABLE_ITEM_NONE,
-            mPlayer_ABLE_ITEM_CAN_USE_UMBRELLA,
+            #ifdef TARGET_3DS
+              mPlayer_ABLE_ITEM_CAN_USE_ALL,
+            #else
+              mPlayer_ABLE_ITEM_CAN_USE_UMBRELLA,
+            #endif
             mPlayer_ABLE_ITEM_CAN_USE_ALL,
             mPlayer_ABLE_ITEM_CAN_USE_ALL,
             mPlayer_ABLE_ITEM_CAN_USE_ALL,
@@ -6434,6 +6438,15 @@ static void Player_actor_check_shake_tree_timer(ACTOR* actorx, GAME* game) {
 }
 
 static int Player_actor_CheckAndRequest_main_shake_tree_all(GAME* game) {
+    #ifdef TARGET_3DS
+      {
+        mActor_name_t held = Now_Private->equipment;
+
+        if (IS_ITEM_AXE(held) || held == ITM_GOLDEN_AXE || held == ITM_SHOVEL || held == ITM_GOLDEN_SHOVEL) {
+            return FALSE;
+        }
+      }
+    #endif
     if (Player_actor_CheckController_forShake_tree(game)) {
         ACTOR* actorx = GET_PLAYER_ACTOR_GAME_ACTOR(game);
         xyz_t pos;
