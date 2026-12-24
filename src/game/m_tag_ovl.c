@@ -3961,7 +3961,9 @@ static void mTG_field_put_proc(Submenu* submenu, mSM_MenuInfo_c* menu_info) {
 
         if (put_cnt != 0) {
             mTG_return_tag_init(submenu, mTG_TYPE_NONE, mTG_RETURN_CLOSE);
-            mTG_close_window(submenu, menu_info, FALSE);
+            #ifndef TARGET_3DS
+              mTG_close_window(submenu, menu_info, FALSE);
+            #endif
         } else if (bad_famicom_cnt != 0) {
             mTG_open_warning_window(submenu, menu_info, mWR_WARNING_PUT_FAMI);
         } else {
@@ -3992,7 +3994,10 @@ static void mTG_field_put_proc(Submenu* submenu, mSM_MenuInfo_c* menu_info) {
                 }
 
                 mTG_return_tag_init(submenu, mTG_TYPE_NONE, mTG_RETURN_CLOSE);
-                mTG_close_window(submenu, menu_info, FALSE);
+                #ifdef TARGET_3DS
+                  if (menu_info->data0 == 13) /* special case that should still close */
+                #endif
+                  mTG_close_window(submenu, menu_info, FALSE);
             } else {
                 if (put_item == ITM_SIGNBOARD) {
                     mTG_open_warning_window(submenu, menu_info, mWR_WARNING_PUT_SIGN);
