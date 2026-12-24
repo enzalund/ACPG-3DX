@@ -7692,6 +7692,16 @@ static int s_drag, s_drag_wait, s_down;
 static f32 s_start_x, s_start_y, s_now_x, s_now_y;
 static f32 s_popup_x, s_popup_y, s_popup_row, s_popup_w; /* first choice of the open pop-up */
 
+/* For the hand: 0 = no drag, 1 = dragging, 2 = carrying under the stylus (at x, y). */
+extern int mTG_3ds_drag_state(f32* x, f32* y) {
+    *x = s_now_x;
+    *y = s_now_y;
+    if (s_drag == DRAG_NONE) {
+        return 0;
+    }
+    return (s_drag == DRAG_CARRY && s_down) ? 2 : 1;
+}
+
 extern void mTG_3ds_stylus(int down, int px, int py) {
     if (down) {
         s_now_x = (px - 160) / ac3ds_menu_shown_zoom;
@@ -7703,7 +7713,7 @@ extern void mTG_3ds_stylus(int down, int px, int py) {
                 s_drag = DRAG_NONE;
             }
         } else if (s_drag == DRAG_NONE &&
-                   (s_now_x - s_start_x) * (s_now_x - s_start_x) + (s_now_y - s_start_y) * (s_now_y - s_start_y) > 64.0f) {
+                   (s_now_x - s_start_x) * (s_now_x - s_start_x) + (s_now_y - s_start_y) * (s_now_y - s_start_y) > 36.0f) {
             s_drag = DRAG_PICK_UP;
             s_drag_wait = 0;
         }
@@ -7782,14 +7792,14 @@ static void mTG_3ds_tap_cursor(Submenu* submenu, mSM_MenuInfo_c* menu_info, mTG_
         case DRAG_PICK_UP:
             if (s_drag_wait == 0) {
                 if (ready && mTG_3ds_point(submenu, menu_info, tag, s_start_x, s_start_y)) {
-                    s_drag_wait = 8;
+                    s_drag_wait = 2;
                 } else if (ready) {
                     s_drag = DRAG_NONE; /* didn't start on a slot */
                 }
             } else if (--s_drag_wait == 0) {
                 *trigger |= BUTTON_L;
                 s_drag = DRAG_CARRY;
-                s_drag_wait = 8;
+                s_drag_wait = 2;
             }
             return;
 
@@ -7803,7 +7813,7 @@ static void mTG_3ds_tap_cursor(Submenu* submenu, mSM_MenuInfo_c* menu_info, mTG_
 
                 if (!s_down) {
                     s_drag = on_slot ? DRAG_PUT_DOWN : DRAG_TIDY;
-                    s_drag_wait = 8;
+                    s_drag_wait = 2;
                 }
             }
             return;
@@ -7812,12 +7822,12 @@ static void mTG_3ds_tap_cursor(Submenu* submenu, mSM_MenuInfo_c* menu_info, mTG_
             if (--s_drag_wait <= 0) {
                 *trigger |= BUTTON_A;
                 s_drag = DRAG_TIDY;
-                s_drag_wait = 20;
+                s_drag_wait = 4;
             }
             return;
 
         case DRAG_TIDY:
-            if (--s_drag_wait <= 0) {
+            if (--s_drag_wait <= 0 && ready) {
                 /* Still holding something (a swapped item, or a bad spot)? B puts it away. */
                 if (!mTG_check_hand_condition(submenu)) {
                     *trigger |= BUTTON_B;
@@ -7838,7 +7848,7 @@ static void mTG_3ds_tap_cursor(Submenu* submenu, mSM_MenuInfo_c* menu_info, mTG_
     s_tap_frames = 0;
 
     if (ready && mTG_3ds_point(submenu, menu_info, tag, s_tap_x, s_tap_y)) {
-        s_press_frames = 8; /* let the hand get there */
+        s_press_frames = 3; /* let the hand get there */
     }
 }
 

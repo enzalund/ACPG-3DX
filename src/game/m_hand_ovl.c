@@ -34,10 +34,24 @@ static f32 mHD_animeSpdTable[mHD_ACTION_NUM] = { 0.275f, 0.275f, 0.45f, 0.45f, 0
 static f32 mHD_hand_offsetX_table[mHD_ACTION_NUM] = { 16.0f, 16.0f, 10.0f, 10.0f, 10.0f, 10.0f, 16.0f };
 static f32 mHD_hand_offsetY_table[mHD_ACTION_NUM] = { 6.0f, 6.0f, 2.0f, 2.0f, 2.0f, 2.0f, 6.0f };
 
+#ifdef TARGET_3DS
+extern int mTG_3ds_drag_state(f32* x, f32* y);
+#endif
+
 static void mHD_set_anime(Submenu* submenu, cKF_SkeletonInfo_R_c* keyframe) {
     int idx = submenu->overlay->hand_ovl->info.act;
     cKF_AnimInfo_c* anim_info = &mHD_animeTable[idx];
     f32 anim_speed = mHD_animeSpdTable[idx];
+#ifdef TARGET_3DS
+    {
+        f32 x;
+        f32 y;
+
+        if (mTG_3ds_drag_state(&x, &y) != 0) {
+            anim_speed *= 3.0f; /* quicker grab and release while dragging */
+        }
+    }
+#endif
 
     cKF_SkeletonInfo_R_init(keyframe, keyframe->skeleton, anim_info->animation, anim_info->start_frame,
                             anim_info->end_frame, anim_info->start_frame, anim_speed, 0.0f, anim_info->mode, NULL);
@@ -122,6 +136,23 @@ static void mHD_hand_position_move(Submenu* submenu) {
         mHD_hand_pos_get(submenu, pos, tag->table, table_idx, hand_ovl);
         rate = 0.5f;
     }
+
+#ifdef TARGET_3DS
+    {
+        f32 x;
+        f32 y;
+        int drag = mTG_3ds_drag_state(&x, &y);
+
+        if (drag != 0 && hand_ovl->info.move_flag != mHD_MOVE_SWITCH_LEFT &&
+            hand_ovl->info.move_flag != mHD_MOVE_SWITCH_RIGHT) {
+            /* No easing: sit under the stylus while carrying, otherwise jump to the slot. */
+            hand_ovl->info.pos[0] = drag == 2 ? x / 0.975f : pos[0];
+            hand_ovl->info.pos[1] = drag == 2 ? y : pos[1];
+            hand_ovl->info.move_flag = mHD_MOVE_NONE;
+            return;
+        }
+    }
+#endif
 
     dX = pos[0] - hand_ovl->info.pos[0];
     dY = pos[1] - hand_ovl->info.pos[1];
