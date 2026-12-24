@@ -163,6 +163,12 @@ extern void mSM_submenu_ovlptr_cleanup(Submenu* submenu) {
 
 extern void load_player(Submenu* submenu) {
     mSM_dlftbl_c* dlftbl = &SubmenuArea_dlftbl[mSM_DLF_PLAYER_ACTOR];
+    #ifdef TARGET_3DS
+      /* The player keeps running under an open menu; don't switch away from the menu. */
+      if (submenu->process_status == mSM_PROCESS_PLAY) {
+        return;
+      }
+    #endif
 
     if (SubmenuArea_visit != dlftbl) {
         if (SubmenuArea_visit != NULL) {

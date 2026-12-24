@@ -499,6 +499,50 @@ extern void play_init(GAME* game) {
     mEA_GetCardDLProgram();
 }
 
+#ifdef TARGET_3DS
+#include <string.h>
+
+/* The inventory is on the bottom screen, so the world can keep moving above it. */
+#include "m_submenu_ovl.h"
+static int world_runs_under_menu(GAME_PLAY* play) {
+    int type = play->submenu.current_menu_type;
+
+    if (play->submenu.mode == mSM_MODE_OTHER) {
+      return FALSE;
+    }
+    if (type == mSM_OVL_WARNING) {
+      type = play->submenu.overlay->menu_info[type].pre_menu_type; /* the menu underneath */
+}
+    return play->submenu.process_status == mSM_PROCESS_END ||
+       (play->submenu.process_status == mSM_PROCESS_PLAY && (type == mSM_OVL_INVENTORY || type == mSM_OVL_NONE));
+}
+
+/* Run the actors as if nothing were pressed, so the menu's buttons don't also move the player. */
+static void move_world_under_menu(GAME* game) {
+    GAME_PLAY* play = (GAME_PLAY*)game;
+    u8 pads[sizeof(game->pads)];
+    u8 mcon[sizeof(game->mcon)];
+
+    memcpy(pads, &game->pads, sizeof(pads));
+    memcpy(mcon, &game->mcon, sizeof(mcon));
+    memset(&game->pads, 0, sizeof(pads));
+    memset(&game->mcon, 0, sizeof(mcon));
+    game->mcon.move_angle = GET_PLAYER_ACTOR_ACTOR(play)->world.angle.y;
+    game->mcon.last_move_angle = game->mcon.move_angle;
+
+    play->game_frame++;
+    evw_anime_add_scroll_phase(game);
+    CollisionCheck_OC(game, &play->collision_check);
+    CollisionCheck_clear(game, &play->collision_check);
+    Actor_info_call_actor(play, &play->actor_info);
+    Game_play_camera_proc(play);
+    mCoBG_CalcTimerDecalCircle();
+
+    memcpy(&game->pads, pads, sizeof(pads));
+    memcpy(&game->mcon, mcon, sizeof(mcon));
+}
+#endif
+
 static void Game_play_move_fbdemo_not_move(GAME* game) {
     GAME_PLAY* play = (GAME_PLAY*)game;
 
@@ -541,6 +585,11 @@ static void Game_play_move_fbdemo_not_move(GAME* game) {
         mMsg_Main(game);
     } else {
         mVibctl_set_force_stop(2);
+#ifdef TARGET_3DS
+        if (world_runs_under_menu(play)) {
+            move_world_under_menu(game);
+        }
+#endif
     }
 
     fbdemo_fade_move(&play->color_fade, game_GameFrame);
@@ -736,7 +785,12 @@ static int makeBumpTexture(GAME_PLAY* play, GRAPH* graph1, GRAPH* graph2) {
         play->submenu.mode = mSM_MODE_IDLE;
     }
 
+#ifdef TARGET_3DS
+    /* Skip the frozen snapshot and draw the live world instead. */
+    if (play->submenu.mode == mSM_MODE_PRERENDER_DONE && !world_runs_under_menu(play)) {
+#else
     if (play->submenu.mode == mSM_MODE_PRERENDER_DONE) {
+#endif
         poly = NOW_POLY_OPA_DISP;
 
 #ifdef TARGET_PC
