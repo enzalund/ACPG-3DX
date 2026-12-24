@@ -330,15 +330,6 @@ static void draw_options(GAME* game, Settings s, SettingsPage page, int sheet)
     }
 }
 
-/* Just the checkered background, for other things drawn on the bottom screen. */
-void bottom_ui_backdrop(GAME* game)
-{
-    PxRect screen = { 0, 0, BOTTOM_SCREEN_W, BOTTOM_SCREEN_H };
-
-    screen_view(game->graph);
-    checker(game->graph, screen);
-}
-
 static void build(GAME* game, const void* context)
 {
     BottomUiModel m = *(const BottomUiModel*)context;
@@ -351,6 +342,20 @@ static void build(GAME* game, const void* context)
     } else {
         town_map_draw(bottom_layout_grid(), bottom_layout_panel(), m.acre_col, m.acre_row);
     }
+}
+
+static BottomUiModel s_under; /* the screen to show beneath answer choices */
+
+void bottom_ui_set_under(BottomUiModel model)
+{
+    s_under = model;
+}
+
+/* The map screen, for other things drawn on top of it. */
+void bottom_ui_backdrop(GAME* game)
+{
+    build(game, &s_under);
+    screen_view(game->graph); /* the map leaves its own view set */
 }
 
 BottomUiResult bottom_ui_render(BottomUiModel model)

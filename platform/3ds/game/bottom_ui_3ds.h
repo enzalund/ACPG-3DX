@@ -32,4 +32,5 @@ void bottom_ui_init(void);
 /* With the bottom render target current and the GX backend pointed at it. */
 BottomUiResult bottom_ui_render(BottomUiModel model);
 
+void bottom_ui_set_under(BottomUiModel model);
 #endif /* AC3DS_BOTTOM_UI_3DS_H */

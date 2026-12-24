@@ -416,6 +416,12 @@ bool bottom3ds_draw(void)
         C3D_RenderTargetClear(B.target, C3D_CLEAR_ALL, COLOR_BG, CLEAR_DEPTH);
         C3D_FrameDrawOn(B.target);
         gxr_set_target(BOTTOM_SCREEN_W, BOTTOM_SCREEN_H);
+        Shown now = current();
+        BottomUiModel under = { now.view == BOTTOM_OPTIONS ? BOTTOM_PAGE_OPTIONS : BOTTOM_PAGE_MAP, now.settings,
+                        now.options_page, now.options_sheet, now.chosen_col, now.chosen_row,
+                        now.save_available };
+
+        bottom_ui_set_under(under);
         bottom_dl_render(ac3ds_choice_build, choice);
         B.dirty = true; /* redraw the map afterwards */
         return true;
