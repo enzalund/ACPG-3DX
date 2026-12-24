@@ -42,16 +42,18 @@ static void mHD_set_anime(Submenu* submenu, cKF_SkeletonInfo_R_c* keyframe) {
     int idx = submenu->overlay->hand_ovl->info.act;
     cKF_AnimInfo_c* anim_info = &mHD_animeTable[idx];
     f32 anim_speed = mHD_animeSpdTable[idx];
-#ifdef TARGET_3DS
-    {
+    #ifdef TARGET_3DS
+      if (mHD_animeTable[idx].mode == cKF_FRAMECONTROL_REPEAT) {
+        anim_speed *= 1.0f;
+      } else {
         f32 x;
         f32 y;
 
         if (mTG_3ds_drag_state(&x, &y) != 0) {
             anim_speed *= 3.0f; /* quicker grab and release while dragging */
         }
-    }
-#endif
+      }
+    #endif
 
     cKF_SkeletonInfo_R_init(keyframe, keyframe->skeleton, anim_info->animation, anim_info->start_frame,
                             anim_info->end_frame, anim_info->start_frame, anim_speed, 0.0f, anim_info->mode, NULL);

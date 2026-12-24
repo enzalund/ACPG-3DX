@@ -7774,7 +7774,9 @@ static int mTG_3ds_point(Submenu* submenu, mSM_MenuInfo_c* menu_info, mTG_tag_c*
         tag->tag_col = best_idx % mTG_table_data[best_table].col_num;
         tag->tag_row = best_idx / mTG_table_data[best_table].col_num;
         mTG_init_tag_data_item_win(submenu);
-        sAdo_SysTrgStart(NA_SE_CURSOL);
+        if (s_drag == DRAG_NONE) {
+          sAdo_SysTrgStart(NA_SE_CURSOL);
+        }
     }
     return TRUE;
 }
