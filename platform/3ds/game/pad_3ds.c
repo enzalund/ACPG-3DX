@@ -49,6 +49,12 @@ static N3dsInput read_3ds_input(void)
     if (AC3DS_DEBUG && (held & KEY_SELECT)) { /* SELECT + L/R/START are hotkeys */
         held &= ~(u32)(KEY_L | KEY_R | KEY_START);
     }
+    if (held & KEY_TOUCH) {
+        extern int bottom3ds_tap_button(void);
+        int button = bottom3ds_tap_button();
+
+        held |= button == 1 ? KEY_A : button == 2 ? KEY_B : 0;
+    }
     N3dsInput in = { held, pad.dx, pad.dy, cstick.dx, cstick.dy };
     return in;
 }

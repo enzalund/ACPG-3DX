@@ -208,8 +208,21 @@ static void touch_map(int x, int y)
 
 extern void mTG_3ds_stylus(int down, int px, int py);
 
+extern int ac3ds_dialogue_button(void);
+
+int bottom3ds_tap_button(void)
+{
+    if (!B.ready || B.menu_open) {
+        return 0; /* menus handle their own taps */
+    }
+    return ac3ds_dialogue_button();
+}
+
 void bottom3ds_touch(int x, int y)
 {
+    if (bottom3ds_tap_button() != 0) {
+        return;
+    }
     if (!B.ready) {
         return;
     }

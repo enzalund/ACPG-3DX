@@ -141,3 +141,19 @@ extern void mMsg_3ds_draw_nameplate(GRAPH* graph, u8 r, u8 g, u8 b) {
     CLOSE_DISP(graph);
 }
 #endif
+
+#ifdef TARGET_3DS
+#include "m_choice.h"
+#include "m_event.h"
+
+/* What a tap on the bottom screen should press: 0 nothing, 1 A, 2 B. */
+extern int ac3ds_dialogue_button(void) {
+    if (mEv_IsTitleDemo()) {
+        return 1;
+    }
+    if (!mMsg_Check_MainHide(mMsg_Get_base_window_p()) && !mChoice_check_main_normal(mChoice_Get_base_window_p())) {
+        return 2;
+    }
+    return 0;
+}
+#endif

@@ -2032,7 +2032,7 @@ if (released) {
                                         int split = board->mail.content.header_back_start;
                                         f32 before = mFont_GetStringWidth(str, split, TRUE);
 
-                                        if (px >= before + 8.0f && px < before + 80.0f) {
+                                        if (px >= before + 2.0f && px < before + 80.0f) {
                                             board->header_pos = mBD_HEADER_POS_ON_NAME;
                                             idx = split;
                                         } else {
@@ -2105,7 +2105,7 @@ if (released) {
                         }
 #undef HIT
 
-                        if (mode >= 0) {
+                        if (mode >= 0 && mode != editor_ovl->input_mode) {
                             press = BUTTON_Y;
                             editor_ovl->input_mode = mode;
                             editor_ovl->shift_mode = mED_SHIFT_LOWER;
