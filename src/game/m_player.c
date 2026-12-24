@@ -1551,6 +1551,13 @@ static void Player_actor_main_Demo_get_golden_axe_wait(ACTOR*, GAME*);
         Player_actor_request_main_putin_item(game, 0x25);
     }
 
+    #ifdef TARGET_3DS
+      /* The menu changed the equipped tool: play the pull-out animation. */
+      extern void mPlayer_3ds_show_new_tool(GAME* game) {
+        Player_actor_request_main_takeout_item(game, mPlayer_REQUEST_PRIORITY_37);
+      }
+    #endif
+
     static void Player_actor_check_and_switch_tool(GAME* game) {
         GAME_PLAY* play = (GAME_PLAY*)game;
         PLAYER_ACTOR* player;

@@ -545,6 +545,19 @@ static void move_world_under_menu(GAME* game) {
     evw_anime_add_scroll_phase(game);
     CollisionCheck_OC(game, &play->collision_check);
     CollisionCheck_clear(game, &play->collision_check);
+    {
+      extern void mPlayer_3ds_show_new_tool(GAME* game);
+      static mActor_name_t last_tool;
+      static int last_frame;
+      mActor_name_t tool = Common_Get(now_private)->equipment;
+
+      if (play->game_frame - last_frame == 1 && tool != last_tool && tool != EMPTY_NO &&
+        mFI_GET_TYPE(mFI_GetFieldId()) == mFI_FIELDTYPE2_FG) {
+        mPlayer_3ds_show_new_tool(game);
+      }
+      last_tool = tool;
+      last_frame = play->game_frame;
+    }
     Actor_info_call_actor(play, &play->actor_info);
     Game_play_camera_proc(play);
     mCoBG_CalcTimerDecalCircle();
