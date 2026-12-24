@@ -1761,6 +1761,10 @@ static void mED_move_Move(Submenu* submenu, mSM_MenuInfo_c* menu_info) {
 
 typedef void (*mED_EDIT_FUNC)(Submenu*, mSM_MenuInfo_c*);
 
+#ifdef TARGET_3DS
+static u32 s_flash;        /* button to show as pressed after a tap */
+static int s_flash_frames;
+#endif
 static void mED_move_Play(Submenu* submenu, mSM_MenuInfo_c* menu_info) {
     static mED_EDIT_FUNC mED_edit_func[mED_TYPE_NUM] = { &mED_edit_func_letter,      &mED_edit_func_multi_line,
                                                          &mED_edit_func_multi_line,  &mED_edit_func_single_line,
@@ -1855,154 +1859,169 @@ static void mED_move_Play(Submenu* submenu, mSM_MenuInfo_c* menu_info) {
                     f32 tx;
                     f32 ty;
 
+                    if (s_flash_frames > 0) {
+                        s_flash_frames--;
+                    }
+
                     if (mTG_3ds_take_tap(&tx, &ty)) {
                         static const f32 slide[mED_ROWS] = { 0.0f, 3.0f, 7.0f, 10.0f };
+                        u32 press = 0;
                         int mode = -1;
+                        f32 dx;
+                        f32 dy;
 
-                        tx -= menu_info->position[0]; /* follow the keyboard if it has moved */
+                        tx -= menu_info->position[0];
                         ty += menu_info->position[1];
+                        dx = tx - 63.0f; /* from the middle of the D-pad */
+                        dy = ty - 205.5f;
 
 #define HIT(x0, x1, y0, y1) (tx >= (x0) && tx < (x1) && ty >= (y0) && ty < (y1))
-                        if (HIT(45, 116, 117, 133) || HIT(45, 63, 133, 150)) { /* L / Caps */
+                        if (HIT(70, 115, 119, 131) || HIT(48, 70, 122, 141)) { /* Caps text, L */
+                            press = BUTTON_L;
                             if (editor_ovl->input_mode == mED_INPUT_MODE_LETTER) {
                                 editor_ovl->shift_mode = editor_ovl->shift_mode == mED_SHIFT_LOWER ? mED_SHIFT_UPPER
                                                                                                   : mED_SHIFT_LOWER;
                                 sAdo_SysTrgStart(0x37);
                             }
-                        } else if (HIT(182, 238, 116, 133)) { /* R / space */
+                        } else if (HIT(182, 221, 121, 131) || HIT(221, 236, 122, 134)) { /* space text, R */
+                            press = BUTTON_R;
                             editor_ovl->now_code = CHAR_SPACE;
                             editor_ovl->command = mED_COMMAND_OUTPUT_CODE;
-                        } else if (HIT(50, 77, 192, 220)) { /* D-pad: whichever arm is nearest */
-                            f32 dx = tx - 63.0f;
-                            f32 dy = ty - 206.0f;
-
+                        } else if ((fabsf(dx) <= 5.0f && fabsf(dy) <= 12.0f && fabsf(dy) > 3.0f) ||
+                                   (fabsf(dy) <= 5.0f && fabsf(dx) <= 12.0f && fabsf(dx) > 3.0f)) { /* D-pad arms */
                             if (fabsf(dx) > fabsf(dy)) {
+                                press = dx < 0 ? BUTTON_DLEFT : BUTTON_DRIGHT;
                                 editor_ovl->command = dx < 0 ? mED_COMMAND_CURSOL_LEFT : mED_COMMAND_CURSOL_RIGHT;
                             } else {
+                                press = dy < 0 ? BUTTON_DUP : BUTTON_DDOWN;
                                 editor_ovl->command = dy < 0 ? mED_COMMAND_CURSOL_UPPER : mED_COMMAND_CURSOL_LOWER;
                             }
                         } else if (HIT(135, 170, 198, 222)) { /* Start / ok */
                             editor_ovl->command = mED_COMMAND_END_EDIT;
-                        } else if (editor_ovl->exchange_code != -1 && HIT(253, 292, 188, 206)) {
-                            editor_ovl->command = mED_COMMAND_EXCHANGE_CODE; /* same as pressing X */
-                        } else if (HIT(229, 295, 197, 219)) { /* B / backspace */
+                        } else if (HIT(253, 292, 188, 205)) { /* X: accent */
+                            press = BUTTON_X;
+                            if (editor_ovl->exchange_code != -1) {
+                                editor_ovl->command = mED_COMMAND_EXCHANGE_CODE;
+                            }
+                        } else if (HIT(236, 294, 205, 216) || HIT(232, 245, 200, 216)) { /* backspace text, B */
+                            press = BUTTON_B;
                             editor_ovl->command = mED_COMMAND_BACKSPACE;
-                        } else if (HIT(230, 252, 162, 177)) { /* Y: next keyboard */
+                        } else if (HIT(237, 257, 176, 196)) { /* A */
+                            int code = mED_get_code(editor_ovl, editor_ovl->select_col, editor_ovl->select_row);
+
+                            press = BUTTON_A;
+                            if (code != CHAR_SPACE_3) {
+                                editor_ovl->now_code = code;
+                                editor_ovl->command = mED_COMMAND_OUTPUT_CODE;
+                            }
+                        } else if (HIT(230, 252, 162, 177)) { /* Y */
                             mode = (editor_ovl->input_mode + 1) % mED_INPUT_MODE_NUM;
                         } else if (HIT(230, 277, 130, 141)) {
                             mode = mED_INPUT_MODE_LETTER;
                         } else if (HIT(230, 277, 141, 151)) {
-                            mode = mED_INPUT_MODE_SIGN; /* punct */
+                            mode = mED_INPUT_MODE_SIGN;
                         } else if (HIT(230, 277, 151, 162)) {
-                            mode = mED_INPUT_MODE_MARK; /* icons */
-                            } else if (HIT(237, 257, 176, 196)) { /* green A button: type the highlighted key */
-    int code = mED_get_code(editor_ovl, editor_ovl->select_col, editor_ovl->select_row);
+                            mode = mED_INPUT_MODE_MARK;
+                        } else if (ty < 115.0f && menu_info->data0 == 0 && submenu->overlay->board_ovl != NULL) {
+                            /* the letter itself */
+                            mBD_Ovl_c* board = submenu->overlay->board_ovl;
+                            mSM_MenuInfo_c* paper = &submenu->overlay->menu_info[mSM_OVL_BOARD];
+                            f32 px = tx + menu_info->position[0] - paper->position[0] - 64.0f;
+                            f32 py = ty - menu_info->position[1] + paper->position[1];
+                            int field = -1;
+                            int target_line = 0;
+                            int tries;
 
-    if (code != CHAR_SPACE_3) {
-        editor_ovl->now_code = code;
-        editor_ovl->command = mED_COMMAND_OUTPUT_CODE;
-    }
-} else if (ty < 115.0f && menu_info->data0 == 0 && submenu->overlay->board_ovl != NULL) {
-    /* tapped on the letter itself */
-    mBD_Ovl_c* board = submenu->overlay->board_ovl;
-    mSM_MenuInfo_c* paper = &submenu->overlay->menu_info[mSM_OVL_BOARD];
-    f32 px = tx + menu_info->position[0] - paper->position[0] - 64.0f;
-    f32 py = ty - menu_info->position[1] + paper->position[1];
-    int field = -1;
-    int target_line = 0;
+                            if (py >= 36.0f && py < 54.0f) {
+                                field = mBD_FIELD_HEADER;
+                            } else if (py >= 64.0f && py < 160.0f) {
+                                field = mBD_FIELD_BODY;
+                                target_line = (int)((py - 64.0f) / 16.0f);
+                            } else if (py >= 170.0f && py < 190.0f) {
+                                field = mBD_FIELD_FOOTER;
+                            }
 
-    if (py >= 36.0f && py < 54.0f) {
-        field = mBD_FIELD_HEADER;
-    } else if (py >= 64.0f && py < 160.0f) {
-        field = mBD_FIELD_BODY;
-        target_line = (int)((py - 64.0f) / 16.0f);
-    } else if (py >= 170.0f && py < 190.0f) {
-        field = mBD_FIELD_FOOTER;
-    }
+                            if (field >= 0 && px > -12.0f && px < 204.0f) {
+                                for (tries = 0; tries < mBD_FIELD_NUM && board->field != field; tries++) {
+                                    editor_ovl->command =
+                                        field < board->field ? mED_COMMAND_CURSOL_UPPER : mED_COMMAND_CURSOL_LOWER;
+                                    mED_move_letter_table(editor_ovl, board, submenu);
+                                }
+                                editor_ovl->command = mED_COMMAND_NONE;
 
-    if (field >= 0 && px > -12.0f && px < 204.0f) {
-        int tries;
+                                if (board->field == field) {
+                                    u8* str = editor_ovl->input_str;
+                                    int idx = editor_ovl->now_str_len;
+                                    int line = 0;
+                                    f32 left = 0.0f;
+                                    int i;
 
-        /* move between greeting, body and signature the same way the D-pad does */
-        for (tries = 0; tries < mBD_FIELD_NUM && board->field != field; tries++) {
-            editor_ovl->command = field < board->field ? mED_COMMAND_CURSOL_UPPER : mED_COMMAND_CURSOL_LOWER;
-            mED_move_letter_table(editor_ovl, board, submenu);
-        }
-        editor_ovl->command = mED_COMMAND_NONE;
+                                    if (field == mBD_FIELD_HEADER) {
+                                        int split = board->mail.content.header_back_start;
+                                        f32 before = mFont_GetStringWidth(str, split, TRUE);
 
-  if (field == mBD_FIELD_HEADER && board->field == field) {
-    u8* str = editor_ovl->input_str;
-    int split = board->mail.content.header_back_start; /* where the name goes */
-    f32 before = mFont_GetStringWidth(str, split, TRUE);
+                                        if (px >= before + 8.0f && px < before + 80.0f) {
+                                            board->header_pos = mBD_HEADER_POS_ON_NAME;
+                                            idx = split;
+                                        } else {
+                                            int after = px >= before + 80.0f;
+                                            int end = after ? editor_ovl->now_str_len : split;
 
-    if (px >= before && px < before + 80.0f) {
-        board->header_pos = mBD_HEADER_POS_ON_NAME; /* this opens the recipient menu */
-        editor_ovl->cursor_idx = split;
-    } else {
-        int after = px >= before + 80.0f;
-        int end = after ? editor_ovl->now_str_len : split;
-        f32 left = after ? before + 80.0f : 0.0f;
-        int i;
+                                            left = after ? before + 80.0f : 0.0f;
+                                            for (i = after ? split : 0; i < end; i++) {
+                                                f32 width = mFont_GetCodeWidth(str[i], TRUE);
 
-        for (i = after ? split : 0; i < end; i++) {
-            f32 width = mFont_GetCodeWidth(str[i], TRUE);
+                                                if (px < left + width * 0.5f) {
+                                                    break;
+                                                }
+                                                left += width;
+                                            }
+                                            board->header_pos = after ? mBD_HEADER_POS_POST_NAME
+                                                                      : mBD_HEADER_POS_PRE_NAME;
+                                            idx = i;
+                                        }
+                                    } else {
+                                        if (field == mBD_FIELD_FOOTER) { /* right-aligned */
+                                            px -= 192.0f - mFont_GetStringWidth(str, editor_ovl->now_str_len, TRUE);
+                                        }
 
-            if (px < left + width * 0.5f) {
-                break;
-            }
-            left += width;
-        }
-        board->header_pos = after ? mBD_HEADER_POS_POST_NAME : mBD_HEADER_POS_PRE_NAME;
-        editor_ovl->cursor_idx = i;
-    }
-    mED_get_col_line_width(menu_info, editor_ovl, &editor_ovl->_22, &editor_ovl->_24, &editor_ovl->_26,
-                           editor_ovl->cursor_idx);
-    editor_ovl->command_processed = TRUE;
-  }
-        if (board->field == field && field != mBD_FIELD_HEADER) {
-            u8* str = editor_ovl->input_str;
-            int idx = editor_ovl->now_str_len;
-            int line = 0;
-            f32 left = 0.0f;
-            int i;
+                                        for (i = 0; i < editor_ovl->now_str_len; i++) {
+                                            f32 width =
+                                                str[i] == CHAR_NEW_LINE ? 0.0f : mFont_GetCodeWidth(str[i], TRUE);
 
-            if (field == mBD_FIELD_FOOTER) { /* the signature is right-aligned */
-                px -= 192.0f - mFont_GetStringWidth(str, editor_ovl->now_str_len, TRUE);
-            }
+                                            if (left + width > editor_ovl->line_width) {
+                                                line++;
+                                                left = 0.0f;
+                                            }
+                                            if (line > target_line) {
+                                                idx = i > 0 ? i - 1 : 0;
+                                                break;
+                                            }
+                                            if (line == target_line &&
+                                                (str[i] == CHAR_NEW_LINE || px < left + width * 0.5f)) {
+                                                idx = i;
+                                                break;
+                                            }
+                                            if (str[i] == CHAR_NEW_LINE) {
+                                                line++;
+                                                left = 0.0f;
+                                            } else {
+                                                left += width;
+                                            }
+                                        }
+                                    }
 
-            for (i = 0; i < editor_ovl->now_str_len; i++) {
-                f32 width = str[i] == CHAR_NEW_LINE ? 0.0f : mFont_GetCodeWidth(str[i], TRUE);
-
-                if (left + width > editor_ovl->line_width) {
-                    line++;
-                    left = 0.0f;
-                }
-                if (line > target_line) {
-                    idx = i > 0 ? i - 1 : 0;
-                    break;
-                }
-                if (line == target_line && (str[i] == CHAR_NEW_LINE || px < left + width * 0.5f)) {
-                    idx = i;
-                    break;
-                }
-                if (str[i] == CHAR_NEW_LINE) {
-                    line++;
-                    left = 0.0f;
-                } else {
-                    left += width;
-                }
-            }
-
-            editor_ovl->cursor_idx = idx;
-            mED_get_col_line_width(menu_info, editor_ovl, &editor_ovl->_22, &editor_ovl->_24, &editor_ovl->_26, idx);
-            editor_ovl->command_processed = TRUE;
-        }
-    }
+                                    editor_ovl->cursor_idx = idx;
+                                    mED_get_col_line_width(menu_info, editor_ovl, &editor_ovl->_22, &editor_ovl->_24,
+                                                           &editor_ovl->_26, idx);
+                                    editor_ovl->command_processed = TRUE;
+                                }
+                            }
                         } else {
                             int row = (int)((ty - 133.0f) / 16.0f);
 
-                            if (ty >= 133.0f && row < mED_ROWS && tx >= 63.0f + slide[row]) {
-                                int col = (int)((tx - 63.0f - slide[row]) / 16.0f);
+                            if (ty >= 133.0f && row < mED_ROWS && tx >= 58.0f + slide[row]) {
+                                int col = (int)((tx - 58.0f - slide[row]) / 16.0f);
 
                                 if (col < mED_COLUMNS && mED_get_code(editor_ovl, col, row) != CHAR_SPACE_3) {
                                     editor_ovl->select_col = col;
@@ -2015,9 +2034,15 @@ static void mED_move_Play(Submenu* submenu, mSM_MenuInfo_c* menu_info) {
 #undef HIT
 
                         if (mode >= 0) {
+                            press = BUTTON_Y;
                             editor_ovl->input_mode = mode;
                             editor_ovl->shift_mode = mED_SHIFT_LOWER;
                             sAdo_SysTrgStart(0x37);
+                        }
+
+                        if (press != 0) {
+                            s_flash = press;
+                            s_flash_frames = 8;
                         }
                     }
                 }
@@ -2079,6 +2104,16 @@ extern u8 kai_sousa_button1a_tex_rgb_ia8[];
 extern u8 kai_sousa_button1b_tex_rgb_ia8[];
 extern Gfx kai_sousa_abuttonT_model[];
 
+#ifdef TARGET_3DS
+/* From here down (drawing only), a tapped button also counts as held. */
+static int mED_3ds_button(u32 button) {
+    if (s_flash_frames > 0 && (s_flash & button) != 0) {
+        return TRUE;
+    }
+    return chkButton(button);
+}
+#define chkButton(button) mED_3ds_button(button)
+#endif
 static void mED_KeyDraw_A_button(GRAPH* graph) {
     static u8* tex[] = { kai_sousa_button1a_tex_rgb_ia8, kai_sousa_button1b_tex_rgb_ia8 };
 
