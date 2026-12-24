@@ -405,6 +405,51 @@ static void mAD_move_Play(Submenu* submenu, mSM_MenuInfo_c* menu_info) {
         // clang-format on
     };
 
+    #ifdef TARGET_3DS
+      {
+        extern int mTG_3ds_take_tap(f32* x, f32* y);
+        mAD_Ovl_c* adrs_ovl = submenu->overlay->address_ovl;
+        mBD_Ovl_c* board_ovl = submenu->overlay->board_ovl;
+        f32 tx;
+        f32 ty;
+
+        if (mTG_3ds_take_tap(&tx, &ty)) {
+            if (adrs_ovl->proc_idx == mAD_PROC_START || adrs_ovl->proc_idx == mAD_PROC_REFUSE) {
+                submenu->overlay->menu_control.trigger |= BUTTON_A; /* past the prompt */
+            } else if (adrs_ovl->proc_idx == mAD_PROC_SELECT && board_ovl != NULL) {
+                /* where the game draws the current page's names */
+                int page = adrs_ovl->curIdx;
+                int count = adrs_ovl->page_entry_count[page];
+                f32 x = board_ovl->ofs_x + 4.0f;
+                f32 y = board_ovl->ofs_y - 20.0f;
+                f32 top = 103.0f - y + 11.0f + (count - 1) * (3.0f / (mAD_PAGE_MAX_ENTRIES - 1));
+                f32 row_y = top;
+                int inside_x = tx >= 126.0f + x && tx < 206.0f + x;
+                int hit = -1;
+                int i;
+
+                for (i = 0; i < count; i++) {
+                    if (ty >= row_y && ty < row_y + 12.0f) {
+                        hit = i;
+                    }
+                    /* the museum sits apart from the players */
+                    if (page == mAD_PAGE_PLAYER && adrs_ovl->show_museum_address && i == count - 2) {
+                        row_y += 24.0f;
+                    } else {
+                        row_y += 12.0f;
+                    }
+                }
+
+                if (inside_x && hit >= 0) {
+                    adrs_ovl->selected_entry = hit;
+                    submenu->overlay->menu_control.trigger |= BUTTON_A;
+                } else if (!inside_x || ty < top - 10.0f || ty >= row_y + 8.0f) {
+                    mAD_move_between(submenu, 1); /* tapped outside the list: next page */
+                }
+            }
+        }
+      }
+    #endif
     (*play_process[submenu->overlay->address_ovl->proc_idx])(submenu, menu_info);
 }
 
