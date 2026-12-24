@@ -2285,10 +2285,15 @@ typedef struct submenu_move_data_s {
     f32 check_mult;
 } mSM_move_data_c;
 
+#ifdef TARGET_3DS
+#define MENU_SLIDE_DISTANCE 400.0f
+#else
+#define MENU_SLIDE_DISTANCE 300.0f
+#endif
 static void mSM_move_Move(Submenu* submenu, mSM_MenuInfo_c* menu_info) {
     static mSM_move_data_c move_data[] = {
-        { 2.0f, 0.0f, 300.0f, 1.0f },
-        { 0.5f, 120.0f, 0.0f, -1.0f },
+        { 2.0f, 0.0f, MENU_SLIDE_DISTANCE, 1.0f },
+        { 0.6f, 120.0f, 0.0f, -1.0f },
     };
     int move_dir = menu_info->move_drt;
     int idx = move_dir >> 2;
@@ -2341,8 +2346,8 @@ static f32 mSM_predict_move_position(mSM_MenuInfo_c* menu_info, int idx, mSM_mov
 
 static void mSM_draw_with_move_interpolation(Submenu* submenu, GAME* game) {
     static mSM_move_data_c move_data[] = {
-        { 2.0f, 0.0f, 300.0f, 1.0f },
-        { 0.5f, 120.0f, 0.0f, -1.0f },
+        { 2.0f, 0.0f, MENU_SLIDE_DISTANCE, 1.0f },
+        { 0.6f, 120.0f, 0.0f, -1.0f },
     };
     int type = submenu->current_menu_type;
     mSM_Control_c* control = &submenu->overlay->menu_control;
