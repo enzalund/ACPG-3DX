@@ -206,7 +206,7 @@ static void touch_map(int x, int y)
     }
 }
 
-extern void mTG_3ds_tap(int px, int py);
+extern void mTG_3ds_stylus(int down, int px, int py);
 
 void bottom3ds_touch(int x, int y)
 {
@@ -214,7 +214,6 @@ void bottom3ds_touch(int x, int y)
         return;
     }
     if (B.menu_open) {
-        mTG_3ds_tap(x, y);
         return;
     }
     if (B.view == BOTTOM_DEBUG) {
@@ -235,6 +234,13 @@ void bottom3ds_touch(int x, int y)
 
 void bottom3ds_touch_held(bool held)
 {
+    if (B.ready && B.menu_open) {
+        touchPosition t = { 0, 0 };
+        if (held) {
+            hidTouchRead(&t);
+        }
+        mTG_3ds_stylus(held, t.px, t.py);
+    }
     if (!B.ready || B.menu_open) {
         return;
     }

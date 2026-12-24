@@ -7685,41 +7685,46 @@ extern f32 ac3ds_menu_shown_zoom;
 static f32 s_tap_x, s_tap_y; /* menu units: centre origin, y up */
 static int s_tap_frames;     /* a fresh tap still to be handled */
 static int s_press_frames;   /* counting down to the A press */
+
+/* Drag and drop: pick up with L, carry the cursor under the stylus, put down with A. */
+enum { DRAG_NONE, DRAG_PICK_UP, DRAG_CARRY, DRAG_PUT_DOWN, DRAG_TIDY };
+static int s_drag, s_drag_wait, s_down;
+static f32 s_start_x, s_start_y, s_now_x, s_now_y;
 static f32 s_popup_x, s_popup_y, s_popup_row, s_popup_w; /* first choice of the open pop-up */
 
-extern void mTG_3ds_tap(int px, int py) {
-    s_tap_x = (px - 160) / ac3ds_menu_shown_zoom;
-    s_tap_y = (120 - py) / ac3ds_menu_shown_zoom;
-    s_tap_frames = 3;
+extern void mTG_3ds_stylus(int down, int px, int py) {
+    if (down) {
+        s_now_x = (px - 160) / ac3ds_menu_shown_zoom;
+        s_now_y = (120 - py) / ac3ds_menu_shown_zoom;
+        if (!s_down) {
+            s_start_x = s_now_x;
+            s_start_y = s_now_y;
+            if (s_drag != DRAG_CARRY) {
+                s_drag = DRAG_NONE;
+            }
+        } else if (s_drag == DRAG_NONE &&
+                   (s_now_x - s_start_x) * (s_now_x - s_start_x) + (s_now_y - s_start_y) * (s_now_y - s_start_y) > 64.0f) {
+            s_drag = DRAG_PICK_UP;
+            s_drag_wait = 0;
+        }
+    } else if (s_down && s_drag == DRAG_NONE) {
+        /* lifted without moving: a tap */
+        s_tap_x = s_start_x;
+        s_tap_y = s_start_y;
+        s_tap_frames = 3;
+    }
+    s_down = down;
 }
 
-static void mTG_3ds_tap_cursor(Submenu* submenu, mSM_MenuInfo_c* menu_info, mTG_tag_c* tag) {
+/* Moves the cursor to the slot at (x, y). Returns FALSE if there's no slot there. */
+static int mTG_3ds_point(Submenu* submenu, mSM_MenuInfo_c* menu_info, mTG_tag_c* tag, f32 x, f32 y) {
     static const int tables[] = { mTG_TABLE_ITEM, mTG_TABLE_MAIL,  mTG_TABLE_MONEY,   mTG_TABLE_PLAYER,
                                   mTG_TABLE_BG,   mTG_TABLE_INVENTORY_WC_ORG, mTG_TABLE_WCHANGE, mTG_TABLE_COLLECT };
-    mHD_Ovl_c* hand_ovl = submenu->overlay->hand_ovl;
     int best_table = -1;
     int best_idx = 0;
     f32 best = 1.0f; /* distance squared, as a share of the slot's reach */
     int i;
     int idx;
-
-    if (menu_info->menu_type != mSM_OVL_INVENTORY) {
-        return;
-    }
-
-    if (s_press_frames > 0 && --s_press_frames == 0) {
-        submenu->overlay->menu_control.trigger |= BUTTON_A;
-        return;
-    }
-
-    if (s_tap_frames == 0) {
-        return;
-    }
-    s_tap_frames = 0;
-
-    if (hand_ovl->info.act != mHD_ACTION_CLOSE_KEEP && hand_ovl->info.act != mHD_ACTION_SASU) {
-        return;
-    }
 
     for (i = 0; i < (int)(sizeof(tables) / sizeof(tables[0])); i++) {
         int table = tables[i];
@@ -7739,8 +7744,8 @@ static void mTG_3ds_tap_cursor(Submenu* submenu, mSM_MenuInfo_c* menu_info, mTG_
             f32 d;
 
             mTG_set_hand_pos(submenu, pos, table, idx);
-            dx = s_tap_x - (pos[0] + menu_info->position[0]) * 0.975f;
-            dy = s_tap_y - (pos[1] + menu_info->position[1]);
+            dx = x - (pos[0] + menu_info->position[0]) * 0.975f;
+            dy = y - (pos[1] + menu_info->position[1]);
             d = (dx * dx + dy * dy) / (reach * reach);
             if (d < best) {
                 best = d;
@@ -7750,12 +7755,89 @@ static void mTG_3ds_tap_cursor(Submenu* submenu, mSM_MenuInfo_c* menu_info, mTG_
         }
     }
 
-    if (best_table >= 0) {
+    if (best_table < 0) {
+        return FALSE;
+    }
+
+    if (tag->table != best_table || mTG_get_table_idx(tag) != best_idx) {
         tag->table = best_table;
         tag->tag_col = best_idx % mTG_table_data[best_table].col_num;
         tag->tag_row = best_idx / mTG_table_data[best_table].col_num;
         mTG_init_tag_data_item_win(submenu);
         sAdo_SysTrgStart(NA_SE_CURSOL);
+    }
+    return TRUE;
+}
+
+static void mTG_3ds_tap_cursor(Submenu* submenu, mSM_MenuInfo_c* menu_info, mTG_tag_c* tag) {
+    mHD_Ovl_c* hand_ovl = submenu->overlay->hand_ovl;
+    int ready = hand_ovl->info.act == mHD_ACTION_CLOSE_KEEP || hand_ovl->info.act == mHD_ACTION_SASU;
+    u32* trigger = (u32*)&submenu->overlay->menu_control.trigger;
+
+    if (menu_info->menu_type != mSM_OVL_INVENTORY) {
+        return;
+    }
+
+    switch (s_drag) {
+        case DRAG_PICK_UP:
+            if (s_drag_wait == 0) {
+                if (ready && mTG_3ds_point(submenu, menu_info, tag, s_start_x, s_start_y)) {
+                    s_drag_wait = 8;
+                } else if (ready) {
+                    s_drag = DRAG_NONE; /* didn't start on a slot */
+                }
+            } else if (--s_drag_wait == 0) {
+                *trigger |= BUTTON_L;
+                s_drag = DRAG_CARRY;
+                s_drag_wait = 8;
+            }
+            return;
+
+        case DRAG_CARRY:
+            if (s_drag_wait > 0) {
+                s_drag_wait--;
+            } else if (mTG_check_hand_condition(submenu)) {
+                s_drag = DRAG_NONE; /* there was nothing to pick up */
+            } else if (ready) {
+                int on_slot = mTG_3ds_point(submenu, menu_info, tag, s_now_x, s_now_y);
+
+                if (!s_down) {
+                    s_drag = on_slot ? DRAG_PUT_DOWN : DRAG_TIDY;
+                    s_drag_wait = 8;
+                }
+            }
+            return;
+
+        case DRAG_PUT_DOWN:
+            if (--s_drag_wait <= 0) {
+                *trigger |= BUTTON_A;
+                s_drag = DRAG_TIDY;
+                s_drag_wait = 20;
+            }
+            return;
+
+        case DRAG_TIDY:
+            if (--s_drag_wait <= 0) {
+                /* Still holding something (a swapped item, or a bad spot)? B puts it away. */
+                if (!mTG_check_hand_condition(submenu)) {
+                    *trigger |= BUTTON_B;
+                }
+                s_drag = DRAG_NONE;
+            }
+            return;
+    }
+
+    if (s_press_frames > 0 && --s_press_frames == 0) {
+        *trigger |= BUTTON_A;
+        return;
+    }
+
+    if (s_tap_frames == 0) {
+        return;
+    }
+    s_tap_frames = 0;
+
+    if (ready && mTG_3ds_point(submenu, menu_info, tag, s_tap_x, s_tap_y)) {
         s_press_frames = 8; /* let the hand get there */
     }
 }
