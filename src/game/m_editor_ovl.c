@@ -1765,6 +1765,54 @@ typedef void (*mED_EDIT_FUNC)(Submenu*, mSM_MenuInfo_c*);
 static u32 s_flash;        /* button to show as pressed after a tap */
 static int s_flash_frames;
 #endif
+#ifdef TARGET_3DS
+/* While the stylus is down: show what it's over, without doing anything yet. */
+static void mED_3ds_hover(mED_Ovl_c* editor_ovl, f32 tx, f32 ty) {
+    static const f32 slide[mED_ROWS] = { 0.0f, 3.0f, 7.0f, 10.0f };
+    f32 dx = tx - 63.0f;
+    f32 dy = ty - 205.5f;
+    u32 press = 0;
+
+#define HIT(x0, x1, y0, y1) (tx >= (x0) && tx < (x1) && ty >= (y0) && ty < (y1))
+    if (HIT(70, 115, 119, 131) || HIT(48, 70, 122, 141)) {
+        press = BUTTON_L;
+    } else if (HIT(182, 221, 121, 131) || HIT(221, 236, 122, 134)) {
+        press = BUTTON_R;
+    } else if ((fabsf(dx) <= 5.0f && fabsf(dy) <= 12.0f && fabsf(dy) > 3.0f) ||
+               (fabsf(dy) <= 5.0f && fabsf(dx) <= 12.0f && fabsf(dx) > 3.0f)) {
+        if (fabsf(dx) > fabsf(dy)) {
+            press = dx < 0 ? BUTTON_DLEFT : BUTTON_DRIGHT;
+        } else {
+            press = dy < 0 ? BUTTON_DUP : BUTTON_DDOWN;
+        }
+    } else if (HIT(253, 292, 188, 205) || HIT(257, 276, 169, 189)) {
+        press = BUTTON_X;
+    } else if (HIT(236, 294, 205, 216) || HIT(232, 245, 200, 216)) {
+        press = BUTTON_B;
+    } else if (HIT(237, 257, 176, 196)) {
+        press = BUTTON_A;
+    } else if (HIT(230, 252, 162, 177) || HIT(230, 277, 130, 162)) {
+        press = BUTTON_Y;
+    } else if (ty >= 133.0f) {
+        int row = (int)((ty - 133.0f) / 16.0f);
+
+        if (row < mED_ROWS && tx >= 58.0f + slide[row]) {
+            int col = (int)((tx - 58.0f - slide[row]) / 16.0f);
+
+            if (col < mED_COLUMNS && mED_get_code(editor_ovl, col, row) != CHAR_SPACE_3) {
+                editor_ovl->select_col = col;
+                editor_ovl->select_row = row;
+            }
+        }
+    }
+#undef HIT
+
+    if (press != 0) {
+        s_flash = press;
+        s_flash_frames = 1;
+    }
+}
+#endif
 static void mED_move_Play(Submenu* submenu, mSM_MenuInfo_c* menu_info) {
     static mED_EDIT_FUNC mED_edit_func[mED_TYPE_NUM] = { &mED_edit_func_letter,      &mED_edit_func_multi_line,
                                                          &mED_edit_func_multi_line,  &mED_edit_func_single_line,
@@ -1855,15 +1903,26 @@ static void mED_move_Play(Submenu* submenu, mSM_MenuInfo_c* menu_info) {
                 mED_set_command(editor_ovl);
 #ifdef TARGET_3DS
                 {
-                    extern int mTG_3ds_take_tap(f32* x, f32* y);
-                    f32 tx;
-                    f32 ty;
+                    extern int mTG_3ds_held(f32* x, f32* y);
+static int was_down = FALSE;
+static f32 last_x;
+static f32 last_y;
+f32 tx;
+f32 ty;
+int down = mTG_3ds_held(&tx, &ty);
+int released = was_down && !down;
 
-                    if (s_flash_frames > 0) {
-                        s_flash_frames--;
-                    }
+s_flash_frames = 0;
+if (down) {
+    last_x = tx;
+    last_y = ty;
+    mED_3ds_hover(editor_ovl, tx - menu_info->position[0], ty + menu_info->position[1]);
+}
+was_down = down;
 
-                    if (mTG_3ds_take_tap(&tx, &ty)) {
+if (released) {
+    tx = last_x;
+    ty = last_y;
                         static const f32 slide[mED_ROWS] = { 0.0f, 3.0f, 7.0f, 10.0f };
                         u32 press = 0;
                         int mode = -1;
@@ -1898,7 +1957,7 @@ static void mED_move_Play(Submenu* submenu, mSM_MenuInfo_c* menu_info) {
                             }
                         } else if (HIT(135, 170, 198, 222)) { /* Start / ok */
                             editor_ovl->command = mED_COMMAND_END_EDIT;
-                        } else if (HIT(253, 292, 188, 205)) { /* X: accent */
+                        } else if (HIT(253, 292, 188, 205) || HIT(257, 276, 169, 189)) { /* X: accent box or button */
                             press = BUTTON_X;
                             if (editor_ovl->exchange_code != -1) {
                                 editor_ovl->command = mED_COMMAND_EXCHANGE_CODE;
@@ -2038,11 +2097,6 @@ static void mED_move_Play(Submenu* submenu, mSM_MenuInfo_c* menu_info) {
                             editor_ovl->input_mode = mode;
                             editor_ovl->shift_mode = mED_SHIFT_LOWER;
                             sAdo_SysTrgStart(0x37);
-                        }
-
-                        if (press != 0) {
-                            s_flash = press;
-                            s_flash_frames = 8;
                         }
                     }
                 }

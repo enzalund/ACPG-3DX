@@ -7849,6 +7849,14 @@ extern int mTG_3ds_take_tap(f32* x, f32* y) {
     *y = 120.0f - s_tap_y;
     return TRUE;
 }
+/* Where the stylus is right now, for menus that follow it themselves. */
+extern int mTG_3ds_held(f32* x, f32* y) {
+    s_tap_frames = 0;
+    s_drag = DRAG_NONE; /* don't let this carry over into an inventory drag */
+    *x = s_now_x + 160.0f;
+    *y = 120.0f - s_now_y;
+    return s_down;
+}
 static void mTG_3ds_tap_cursor(Submenu* submenu, mSM_MenuInfo_c* menu_info, mTG_tag_c* tag) {
     mHD_Ovl_c* hand_ovl = submenu->overlay->hand_ovl;
     int ready = hand_ovl->info.act == mHD_ACTION_CLOSE_KEEP || hand_ovl->info.act == mHD_ACTION_SASU;
