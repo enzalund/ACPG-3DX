@@ -206,9 +206,15 @@ static void touch_map(int x, int y)
     }
 }
 
+extern void mTG_3ds_tap(int px, int py);
+
 void bottom3ds_touch(int x, int y)
 {
-    if (!B.ready || B.menu_open) {
+    if (!B.ready) {
+        return;
+    }
+    if (B.menu_open) {
+        mTG_3ds_tap(x, y);
         return;
     }
     if (B.view == BOTTOM_DEBUG) {

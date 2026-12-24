@@ -23,6 +23,7 @@
 #define INVENTORY_ZOOM 1.2f /* bigger inventory; too big cuts off its edges */
 
 extern f32 ac3ds_menu_zoom;
+f32 ac3ds_menu_shown_zoom = 1.0f; /* what's on screen now, for reading taps */
 #define VP_DEPTH    511 /* as initView's set_viewport (m_view.c) */
 #define VP_UNITS    4
 
@@ -82,6 +83,7 @@ void bottom_dl_build_menu(GAME* game, const void* context)
       type = submenu->overlay->menu_info[type].pre_menu_type; /* the menu underneath */
     }
     ac3ds_menu_zoom = type == mSM_OVL_INVENTORY ? INVENTORY_ZOOM : 1.0f;
+    ac3ds_menu_shown_zoom = ac3ds_menu_zoom;
     (*submenu->draw_proc)(submenu, game);
     ac3ds_menu_zoom = 1.0f;
 }

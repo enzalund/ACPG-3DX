@@ -7678,6 +7678,108 @@ static void mTG_move_change(Submenu* submenu, mSM_MenuInfo_c* menu_info, mTG_tag
     }
 }
 
+#ifdef TARGET_3DS
+/* Tap to select: a tap moves the cursor, then presses A for you. */
+extern f32 ac3ds_menu_shown_zoom;
+
+static f32 s_tap_x, s_tap_y; /* menu units: centre origin, y up */
+static int s_tap_frames;     /* a fresh tap still to be handled */
+static int s_press_frames;   /* counting down to the A press */
+static f32 s_popup_x, s_popup_y, s_popup_row, s_popup_w; /* first choice of the open pop-up */
+
+extern void mTG_3ds_tap(int px, int py) {
+    s_tap_x = (px - 160) / ac3ds_menu_shown_zoom;
+    s_tap_y = (120 - py) / ac3ds_menu_shown_zoom;
+    s_tap_frames = 3;
+}
+
+static void mTG_3ds_tap_cursor(Submenu* submenu, mSM_MenuInfo_c* menu_info, mTG_tag_c* tag) {
+    static const int tables[] = { mTG_TABLE_ITEM, mTG_TABLE_MAIL,  mTG_TABLE_MONEY,   mTG_TABLE_PLAYER,
+                                  mTG_TABLE_BG,   mTG_TABLE_INVENTORY_WC_ORG, mTG_TABLE_WCHANGE, mTG_TABLE_COLLECT };
+    mHD_Ovl_c* hand_ovl = submenu->overlay->hand_ovl;
+    int best_table = -1;
+    int best_idx = 0;
+    f32 best = 1.0f; /* distance squared, as a share of the slot's reach */
+    int i;
+    int idx;
+
+    if (menu_info->menu_type != mSM_OVL_INVENTORY) {
+        return;
+    }
+
+    if (s_press_frames > 0 && --s_press_frames == 0) {
+        submenu->overlay->menu_control.trigger |= BUTTON_A;
+        return;
+    }
+
+    if (s_tap_frames == 0) {
+        return;
+    }
+    s_tap_frames = 0;
+
+    if (hand_ovl->info.act != mHD_ACTION_CLOSE_KEEP && hand_ovl->info.act != mHD_ACTION_SASU) {
+        return;
+    }
+
+    for (i = 0; i < (int)(sizeof(tables) / sizeof(tables[0])); i++) {
+        int table = tables[i];
+        int collection_page = submenu->overlay->inventory_ovl->page_order[0] != mIV_PAGE_INVENTORY;
+        f32 reach = table == mTG_TABLE_PLAYER ? 30.0f : 14.0f;
+
+        if ((table == mTG_TABLE_COLLECT && !collection_page) ||
+            (collection_page && table != mTG_TABLE_COLLECT && table != mTG_TABLE_WCHANGE) ||
+            !mTG_move_check_hand_item(submenu, table)) {
+            continue;
+        }
+
+        for (idx = 0; idx < mTG_table_data[table].col_num * mTG_table_data[table].row_num; idx++) {
+            f32 pos[2];
+            f32 dx;
+            f32 dy;
+            f32 d;
+
+            mTG_set_hand_pos(submenu, pos, table, idx);
+            dx = s_tap_x - (pos[0] + menu_info->position[0]) * 0.975f;
+            dy = s_tap_y - (pos[1] + menu_info->position[1]);
+            d = (dx * dx + dy * dy) / (reach * reach);
+            if (d < best) {
+                best = d;
+                best_table = table;
+                best_idx = idx;
+            }
+        }
+    }
+
+    if (best_table >= 0) {
+        tag->table = best_table;
+        tag->tag_col = best_idx % mTG_table_data[best_table].col_num;
+        tag->tag_row = best_idx / mTG_table_data[best_table].col_num;
+        mTG_init_tag_data_item_win(submenu);
+        sAdo_SysTrgStart(NA_SE_CURSOL);
+        s_press_frames = 8; /* let the hand get there */
+    }
+}
+
+static void mTG_3ds_tap_popup(Submenu* submenu, mTG_tag_c* tag) {
+    int row;
+
+    s_press_frames = 0;
+    if (s_tap_frames == 0) {
+        return;
+    }
+    s_tap_frames = 0;
+
+    row = (int)((s_popup_y - s_tap_y) / s_popup_row + 0.5f);
+    if (s_tap_x >= s_popup_x - 14.0f && s_tap_x <= s_popup_x + s_popup_w && s_popup_y - s_tap_y > -s_popup_row &&
+        row >= 0 && row < mTG_label_table[tag->type].lines) {
+        tag->tag_row = row;
+        submenu->overlay->menu_control.trigger |= BUTTON_A;
+    } else {
+        submenu->overlay->menu_control.trigger |= BUTTON_B; /* tapped elsewhere: close the pop-up */
+    }
+}
+#endif
+
 static void mTG_move_move(Submenu* submenu, mSM_MenuInfo_c* menu_info, mTG_tag_c* tag) {
     mHD_Ovl_c* hand_ovl = submenu->overlay->hand_ovl;
 
@@ -8023,6 +8125,9 @@ static int mTG_normal_move(Submenu* submenu, mSM_MenuInfo_c* menu_info, mTG_Ovl_
             } else if (menu_info->menu_type == mSM_OVL_CPORIGINAL) {
                 mTG_move_base_cporiginal(submenu, menu_info, tag);
             } else {
+#ifdef TARGET_3DS
+                mTG_3ds_tap_cursor(submenu, menu_info, tag);
+#endif
                 mTG_move_base(submenu, menu_info, tag);
             }
         }
@@ -8030,6 +8135,9 @@ static int mTG_normal_move(Submenu* submenu, mSM_MenuInfo_c* menu_info, mTG_Ovl_
         if (tag->type == mTG_TYPE_HANIWA_PRICE) {
             mTG_mv_priceSet(submenu, menu_info, tag);
         } else {
+#ifdef TARGET_3DS
+            mTG_3ds_tap_popup(submenu, tag);
+#endif
             mTG_select_tag_base(submenu, menu_info, tag);
         }
     } else {
@@ -8482,6 +8590,14 @@ static void mTG_set_win_field(GRAPH* graph, Submenu* submenu, mSM_MenuInfo_c* me
 
         x = tag->text_ofs[0] + (tag->_34 * -4.0f + tag->body_ofs[0]);
         y = (tag->text_ofs[1] + (tag->_34 * -8.0f + tag->body_ofs[1])) - cursor_ofs * 16.0f * tag->_34;
+#ifdef TARGET_3DS
+        if (tag == &tag_ovl->tags[tag_ovl->sel_tag_idx]) {
+            s_popup_x = tag->base_pos[0] + pos_x + x;
+            s_popup_row = 16.0f * tag->_34;
+            s_popup_y = tag->base_pos[1] + pos_y + y + tag->tag_row * s_popup_row;
+            s_popup_w = tag->body_scale[0] * 122.5f * tag->_34;
+        }
+#endif
         Matrix_translate(x, y, 0.0f, MTX_MULT);
         gSPMatrix(POLY_OPA_DISP++, _Matrix_to_Mtx_new(graph), G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
         color_p = &cursol_color[special_color];
