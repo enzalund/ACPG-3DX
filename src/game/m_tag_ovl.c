@@ -7687,7 +7687,7 @@ static void mTG_move_move(Submenu* submenu, mSM_MenuInfo_c* menu_info, mTG_tag_c
 static void mTG_move_base(Submenu* submenu, mSM_MenuInfo_c* menu_info, mTG_tag_c* tag) {
     u32 trigger = submenu->overlay->menu_control.trigger;
 
-    if (trigger & (BUTTON_B | BUTTON_START | BUTTON_Y)) {
+    if (trigger & (BUTTON_B | BUTTON_START | BUTTON_X)) {
         mTG_move_cancel(submenu, menu_info, tag);
     } else if (trigger & BUTTON_A) {
         mTG_move_decide(submenu, menu_info, tag);
@@ -7695,7 +7695,7 @@ static void mTG_move_base(Submenu* submenu, mSM_MenuInfo_c* menu_info, mTG_tag_c
         mTG_move_catch(submenu, menu_info, tag);
     } else if (trigger & BUTTON_R) {
         mTG_move_change(submenu, menu_info, tag);
-    } else if (trigger & BUTTON_X) {
+    } else if (trigger & BUTTON_Y) {
         mTG_mark_proc(submenu, menu_info, tag);
     } else {
         mTG_move_move(submenu, menu_info, tag);
@@ -7955,7 +7955,7 @@ static void mTG_move_delete(Submenu* submenu, mTG_tag_c* tag) {
 static void mTG_select_tag_base(Submenu* submenu, mSM_MenuInfo_c* menu_info, mTG_tag_c* tag) {
     u32 trigger = submenu->overlay->menu_control.trigger;
 
-    if (trigger & (BUTTON_B | BUTTON_START | BUTTON_Y)) {
+    if (trigger & (BUTTON_B | BUTTON_START | BUTTON_X)) {
         if (menu_info->menu_type == mSM_OVL_INVENTORY && menu_info->data0 == mSM_IV_OPEN_QUEST) {
             mTG_close_window(submenu, menu_info, TRUE);
         } else {

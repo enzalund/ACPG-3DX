@@ -14,9 +14,8 @@ extern "C" {
 
 typedef struct submenu_s Submenu;
 
-#define mSM_MAP_BUTTON BUTTON_X
 #define mSM_INV_BUTTON_0 BUTTON_START
-#define mSM_INV_BUTTON_1 BUTTON_Y
+#define mSM_INV_BUTTON_1 BUTTON_X
 
 enum {
     mSM_MODE_IDLE,
@@ -145,7 +144,7 @@ enum {
     mSM_BD_OPEN_NUM
 };
 
-#define mSM_CHECK_OPEN_MAP() (chkTrigger(mSM_MAP_BUTTON) && Common_Get(map_flag) == TRUE)
+#define mSM_CHECK_OPEN_MAP() (FALSE)
 
 typedef struct submenu_item_s {
     mActor_name_t item;

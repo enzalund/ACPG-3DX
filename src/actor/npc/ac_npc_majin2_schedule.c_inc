@@ -20,7 +20,7 @@ static void aMJN2_act_proc(NPC_ACTOR* nactorx, GAME_PLAY* play, int type) {
 static int aMJN2_check_submenu(GAME_PLAY* play) {
     int ret = FALSE;
 
-    if (chkTrigger(BUTTON_START) || chkTrigger(BUTTON_Y) || mSM_CHECK_OPEN_MAP() == TRUE) {
+    if (chkTrigger(BUTTON_START) || chkTrigger(BUTTON_X) || mSM_CHECK_OPEN_MAP() == TRUE) {
         ret = TRUE;
     } else {
         ACTOR* playerx = GET_PLAYER_ACTOR_ACTOR(play);

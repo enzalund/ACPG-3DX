@@ -765,7 +765,23 @@ static void aAL_title_draw(GAME* game, ANIMAL_LOGO_ACTOR* actor) {
   gSPDisplayList(NOW_POLY_OPA_DISP++, init_disp);
   
   aAL_skl_draw(game, &actor->animal.skeleton);
+  #ifdef TARGET_3DS
+    {
+      f32 left = (61.0f - actor->cros.skeleton.frame_control.current_frame) / 9.0f;
+      if (left < 0.0f) {
+        left = 0.0f;
+      }
+      if (left > 1.0f) {
+        left = 1.0f;
+      }
+      Matrix_push();
+      Matrix_translate(12000.0f * left, 0.0f, 0.0f, MTX_MULT);
+      aAL_skl_draw(game, &actor->cros.skeleton);
+      Matrix_pull();
+    }
+#else
   aAL_skl_draw(game, &actor->cros.skeleton);
+#endif
   aAL_skl_draw(game, &actor->sing.skeleton);
 
   SET_FONT_DISP(NOW_POLY_OPA_DISP);
