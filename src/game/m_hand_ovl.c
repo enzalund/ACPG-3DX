@@ -50,7 +50,7 @@ static void mHD_set_anime(Submenu* submenu, cKF_SkeletonInfo_R_c* keyframe) {
         f32 y;
 
         if (mTG_3ds_drag_state(&x, &y) != 0) {
-            anim_speed *= 3.0f; /* quicker grab and release while dragging */
+            anim_speed = 20.0f; /* fast enough to finish in one step: no visible grab while dragging */
         }
       }
     #endif
