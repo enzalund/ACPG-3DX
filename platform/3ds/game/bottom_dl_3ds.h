@@ -13,6 +13,9 @@ typedef enum {
 /* Writes into game->graph's polygon list, in the menus' screen units. */
 typedef void (*BottomDlBuild)(struct game_s* game, const void* context);
 
+/* Draws the open menu (a Submenu*) into the bottom screen's list. */
+void bottom_dl_build_menu(struct game_s* game, const void* submenu);
+
 /* At the end of a frame, after the frame's own emu64 pass. */
 BottomDlResult bottom_dl_render(BottomDlBuild build, const void* context);
 

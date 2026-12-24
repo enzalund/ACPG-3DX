@@ -8,13 +8,14 @@
 #include "libforest/emu64/emu64_wrapper.h"
 #include "main.h"
 #include "m_font.h"
+#include "m_play.h"
 #include "m_rcp.h"
 #include "sys_ucode.h"
 
 #include "bottom_dl_3ds.h"
 #include "gx_render.h"
 
-#define DL_GFX      0x4000
+#define DL_GFX      0x8000
 #define EFB_RIGHT   640
 #define EFB_BOTTOM  480
 #define UCODE_COUNT 2
@@ -67,6 +68,12 @@ static void run_emu64(Gfx* list)
     emu64_set_first_ucode(ucode[0].ucode_p);
     emu64_taskstart(list);
     emu64_cleanup();
+}
+
+void bottom_dl_build_menu(GAME* game, const void* context)
+{
+    Submenu* submenu = (Submenu*)context;
+    (*submenu->draw_proc)(submenu, game);
 }
 
 BottomDlResult bottom_dl_render(BottomDlBuild build, const void* context)

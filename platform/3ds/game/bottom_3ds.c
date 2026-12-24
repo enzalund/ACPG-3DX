@@ -6,6 +6,8 @@
 
 #include "acre_select.h"
 #include "bottom_3ds.h"
+#include "backlight_3ds.h"
+#include "bottom_dl_3ds.h"
 #include "debounce.h"
 #include "bottom_layout.h"
 #include "bottom_ui_3ds.h"
@@ -64,6 +66,8 @@ static struct {
     AcreSelect chosen;
     int player_col, player_row;
     aptHookCookie apt_hook;
+    void* menu;     /* waiting to be drawn this frame */
+    bool menu_open; /* the bottom screen is showing it */
 } B;
 
 static void on_apt(APT_HookType type, void* param)
@@ -204,7 +208,7 @@ static void touch_map(int x, int y)
 
 void bottom3ds_touch(int x, int y)
 {
-    if (!B.ready) {
+    if (!B.ready || B.menu_open) {
         return;
     }
     if (B.view == BOTTOM_DEBUG) {
@@ -225,7 +229,7 @@ void bottom3ds_touch(int x, int y)
 
 void bottom3ds_touch_held(bool held)
 {
-    if (!B.ready) {
+    if (!B.ready || B.menu_open) {
         return;
     }
     PressStep save = press_hold_step(B.save, held, clock3ds_ms(), NEVER_HELD);
@@ -324,10 +328,39 @@ static void render(Shown now)
     }
 }
 
-bool bottom3ds_draw(void)
+int bottom3ds_take_menu(void* submenu)
 {
     if (!B.ready || B.view == BOTTOM_DEBUG) {
+        return 0;
+    }
+    B.menu = submenu;
+    return 1;
+}
+
+static bool draw_menu(void* menu)
+{
+    backlight3ds_scan(false, true); /* keep the screen lit while the menu is up */
+    if (gpuCmdBufSize - gpuCmdBufOffset < MIN_CMDBUF_WORDS) {
         return false;
+    }
+    C3D_RenderTargetClear(B.target, C3D_CLEAR_ALL, COLOR_BG, CLEAR_DEPTH);
+    C3D_FrameDrawOn(B.target);
+    gxr_set_target(BOTTOM_SCREEN_W, BOTTOM_SCREEN_H);
+    bottom_dl_render(bottom_dl_build_menu, menu);
+    B.dirty = true; /* redraw the map once the menu closes */
+    return true;
+}
+
+bool bottom3ds_draw(void)
+{
+    void* menu = B.menu;
+    B.menu = NULL;
+    B.menu_open = menu != NULL;
+    if (!B.ready || B.view == BOTTOM_DEBUG) {
+        return false;
+    }
+    if (menu != NULL) {
+        return draw_menu(menu);
     }
     Shown now = current();
     B.frames_since_draw++;
