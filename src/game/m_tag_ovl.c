@@ -7687,7 +7687,7 @@ static int s_tap_frames;     /* a fresh tap still to be handled */
 static int s_press_frames;   /* counting down to the A press */
 
 /* Drag and drop: pick up with L, carry the cursor under the stylus, put down with A. */
-enum { DRAG_NONE, DRAG_PICK_UP, DRAG_CARRY, DRAG_PUT_DOWN, DRAG_TIDY, DRAG_IGNORE };
+enum { DRAG_NONE, DRAG_PICK_UP, DRAG_CARRY, DRAG_PUT_DOWN, DRAG_TIDY, DRAG_HOVER };
 static int s_drag, s_drag_wait, s_down;
 static f32 s_start_x, s_start_y, s_now_x, s_now_y;
 static f32 s_popup_x, s_popup_y, s_popup_row, s_popup_w; /* first choice of the open pop-up */
@@ -7696,8 +7696,11 @@ static f32 s_popup_x, s_popup_y, s_popup_row, s_popup_w; /* first choice of the 
 extern int mTG_3ds_drag_state(f32* x, f32* y) {
     *x = s_now_x;
     *y = s_now_y;
-    if (s_drag == DRAG_NONE || s_drag == DRAG_IGNORE) {
-        return 0;
+    if (s_drag == DRAG_NONE) {
+      return 0;
+    }
+    if (s_drag == DRAG_HOVER) {
+      return s_down ? 3 : 0;
     }
     return (s_drag == DRAG_CARRY && s_down) ? 2 : 1;
 }
@@ -7800,12 +7803,19 @@ static void mTG_3ds_tap_cursor(Submenu* submenu, mSM_MenuInfo_c* menu_info, mTG_
     }
 
     switch (s_drag) {
+        case DRAG_HOVER:
+          if (!s_down) {
+            s_drag = DRAG_NONE;
+          } else if (ready) {
+            mTG_3ds_point(submenu, menu_info, tag, s_now_x, s_now_y); /* the slot under the stylus */
+          }
+          return;
         case DRAG_PICK_UP:
             if (s_drag_wait == 0) {
                 if (ready && mTG_3ds_point(submenu, menu_info, tag, s_start_x, s_start_y)) {
                     s_drag_wait = 2;
                 } else if (ready) {
-                    s_drag = DRAG_IGNORE; /* didn't start on a slot */
+                    s_drag = DRAG_HOVER; /* didn't start on a slot */
                 }
             } else if (--s_drag_wait == 0) {
                 *trigger |= BUTTON_L;
@@ -7818,7 +7828,7 @@ static void mTG_3ds_tap_cursor(Submenu* submenu, mSM_MenuInfo_c* menu_info, mTG_
             if (s_drag_wait > 0) {
                 s_drag_wait--;
             } else if (mTG_check_hand_condition(submenu)) {
-                s_drag = DRAG_IGNORE; /* there was nothing to pick up */
+                s_drag = DRAG_HOVER; /* there was nothing to pick up */
             } else if (ready) {
                 int on_slot = mTG_3ds_point(submenu, menu_info, tag, s_now_x, s_now_y);
 

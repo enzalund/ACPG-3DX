@@ -158,6 +158,9 @@ static void mHD_hand_position_move(Submenu* submenu) {
 
               hand_ovl->info.pos[0] = x / 0.975f - (ofs_x * cos_z + ofs_y * (-cos_x * sin_z) + 1.5f);
               hand_ovl->info.pos[1] = y - (ofs_x * sin_z + ofs_y * (cos_x * cos_z) - 11.5f);
+        } else if (drag == 3) {
+          hand_ovl->info.pos[0] = x / 0.975f; /* empty hand: follow the stylus */
+          hand_ovl->info.pos[1] = y;
         } else {
               hand_ovl->info.pos[0] = pos[0];
               hand_ovl->info.pos[1] = pos[1];
