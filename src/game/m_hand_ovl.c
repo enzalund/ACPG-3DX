@@ -517,7 +517,10 @@ static void mHD_drop_mail(Submenu* submenu, Mail_c* mail) {
         mMl_clear_mail(&hand_ovl->info.mail);
         hand_ovl->info.move_flag = mHD_MOVE_NORMAL;
         hand_ovl->info.next_act = mHD_ACTION_SASU;
-        sAdo_SysTrgStart(NA_SE_60);
+        #ifdef TARGET_3DS
+          if (!s_quiet_drop)
+        #endif
+          sAdo_SysTrgStart(NA_SE_60);
     } else {
         Mail_c tmp_mail;
 
@@ -526,7 +529,10 @@ static void mHD_drop_mail(Submenu* submenu, Mail_c* mail) {
         mMl_copy_mail(mail, &hand_ovl->info.mail);
         mMl_copy_mail(&hand_ovl->info.mail, &tmp_mail);
         hand_ovl->info.next_act = mHD_ACTION_CLOSE;
-        sAdo_SysTrgStart(NA_SE_41C);
+        #ifdef TARGET_3DS
+          if (!s_quiet_drop)
+        #endif
+          sAdo_SysTrgStart(NA_SE_41C);
     }
 
     submenu->overlay->tag_ovl->init_tag_data_item_win_proc(submenu);
@@ -558,6 +564,19 @@ extern int mHD_3ds_quick_put(Submenu* submenu) {
     int origin = hand_ovl->info.hold_idx;
     int target = submenu->overlay->tag_ovl->get_table_idx_proc(tag);
 
+    if (hand_ovl->info.item == EMPTY_NO && mMl_check_not_used_mail(&hand_ovl->info.mail) != TRUE &&
+        hand_ovl->info.hold_tbl == mTG_TABLE_MAIL && tag->table == mTG_TABLE_MAIL) {
+        s_quiet_drop = TRUE;
+        mHD_drop_mail(submenu, &Now_Private->mail[target]);
+        if (mMl_check_not_used_mail(&hand_ovl->info.mail) != TRUE) {
+            mHD_drop_mail(submenu, &Now_Private->mail[origin]); /* the displaced letter */
+        }
+        s_quiet_drop = FALSE;
+
+        hand_ovl->info.next_act = mHD_ACTION_SASU;
+        hand_ovl->info.move_flag = mHD_MOVE_NORMAL;
+        return TRUE;
+    }
     if (hand_ovl->info.item == EMPTY_NO || hand_ovl->info.hold_tbl != mTG_TABLE_ITEM ||
         tag->table != mTG_TABLE_ITEM) {
         return FALSE;
