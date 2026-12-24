@@ -15,6 +15,12 @@ Supported version: **GAFE01, revision 0 (USA)**.
 
 [![Animal Crossing (GameCube) running natively on the 3DS](https://img.youtube.com/vi/zcvUqQQ_Qu8/maxresdefault.jpg)](https://www.youtube.com/watch?v=zcvUqQQ_Qu8)
 
+## About this fork
+
+Based on [paaime/ac-3ds](https://github.com/paaime/ac-3ds).
+This fork adds touchscreen controls and quality-of-life changes.
+My changes are under the MIT license. Developed with help from Claude.
+
 ## Features
 
 - **About 60 fps** in most of the town on a New 3DS, and around 40 in its busiest views. The game keeps its
@@ -29,6 +35,12 @@ Supported version: **GAFE01, revision 0 (USA)**.
   house's gyroid.
 - **NES games** (the NES furniture) at full speed with their sound, through QuickNES.
 - **Saves compatible** with Dolphin and the PC port (GameCube GCI files): bring your town along.
+
+## Features added in this fork
+
+- **The game stays running** when in the inventory
+- **Touchscreen support** for menuing, dialogue choices, inventory management, etc.
+- **Sending multiple letters** at once
 
 ## Requirements
 
