@@ -124,10 +124,18 @@ static void aTUMB_OngenTrgStart(ACTOR* actor, int idx) {
 
 static void aTUMB_calc_model_scale_sub(xyz_t* scale, UMBRELLA_ACTOR* umbrella, int idx) {
     static f32 e_open_sect_table[6] = { 0.0f, 7.0f, 11.0f, 18.0f, 22.0f, 26.0f };
-    static f32 e_open_scale_table[12] = { 0.0f, 0.0f, 0.0f, 0.0f, 0.5f, 1.0f, 0.5f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f };
+    #ifdef TARGET_3DS
+      static f32 e_open_scale_table[12] = { 0.0f, 0.0f, 0.2f, 0.7f, 0.4f, 1.0f, 0.7f, 1.0f, 0.9f, 1.0f, 1.0f, 1.0f };
+    #else
+      static f32 e_open_scale_table[12] = { 0.0f, 0.0f, 0.0f, 0.0f, 0.5f, 1.0f, 0.5f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f };
+    #endif
 
     static f32 kasa_open_sect_table[4] = { 0.0f, 15.0f, 22.0f, 26.0f };
-    static f32 kasa_open_scale_table[8] = { 3.0f, 0.15f, 3.0f, 0.15f, 1.0f, 1.0f, 0.9, 1.0f };
+    #ifdef TARGET_3DS
+      static f32 kasa_open_scale_table[8] = { 3.0f, 0.15f, 1.8f, 0.65f, 1.0f, 1.0f, 1.0f, 1.0f };
+    #else
+      static f32 kasa_open_scale_table[8] = { 3.0f, 0.15f, 3.0f, 0.15f, 1.0f, 1.0f, 0.9, 1.0f };
+    #endif
 
     static UMBRELLA_DATA_TABLE open_data_table[2] = { { 6, e_open_sect_table, e_open_scale_table },
                                                       { 4, kasa_open_sect_table, kasa_open_scale_table } };
@@ -202,7 +210,7 @@ static void aTUMB_anime_proc(UMBRELLA_ACTOR* umbrella) {
     action = umbrella->action;
     max_anm_for_action = max_anm[action];
     next_frame = umbrella->frame;
-    next_frame += 0.5f;
+    next_frame += 1.0f;
 
     if (next_frame >= max_anm_for_action) {
         next_frame = max_anm_for_action;

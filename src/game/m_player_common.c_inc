@@ -3001,7 +3001,11 @@ static int Player_actor_CheckPlayer_AbleLoadItem(int main_index) {
             mPlayer_ABLE_ITEM_NONE,
             mPlayer_ABLE_ITEM_NONE,
             mPlayer_ABLE_ITEM_NONE,
-            mPlayer_ABLE_ITEM_CAN_USE_UMBRELLA,
+            #ifdef TARGET_3DS
+              mPlayer_ABLE_ITEM_CAN_USE_ALL, /* tree shaking: keep drawing the tool */
+            #else
+              mPlayer_ABLE_ITEM_CAN_USE_UMBRELLA,
+            #endif
             mPlayer_ABLE_ITEM_CAN_USE_ALL,
             mPlayer_ABLE_ITEM_CAN_USE_ALL,
             mPlayer_ABLE_ITEM_CAN_USE_ALL,
