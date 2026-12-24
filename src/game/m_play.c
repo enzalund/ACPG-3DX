@@ -506,15 +506,26 @@ extern void play_init(GAME* game) {
 #include "m_submenu_ovl.h"
 static int world_runs_under_menu(GAME_PLAY* play) {
     int type = play->submenu.current_menu_type;
+    int i;
 
     if (play->submenu.mode == mSM_MODE_OTHER) {
-      return FALSE;
+        return FALSE;
     }
-    if (type == mSM_OVL_WARNING) {
-      type = play->submenu.overlay->menu_info[type].pre_menu_type; /* the menu underneath */
-}
-    return play->submenu.process_status == mSM_PROCESS_END ||
-       (play->submenu.process_status == mSM_PROCESS_PLAY && (type == mSM_OVL_INVENTORY || type == mSM_OVL_NONE));
+    if (play->submenu.process_status == mSM_PROCESS_END) {
+        return TRUE;
+    }
+    if (play->submenu.process_status != mSM_PROCESS_PLAY) {
+        return FALSE;
+    }
+
+    /* Walk down the stack of menus looking for the inventory. */
+    for (i = 0; i < 8 && type != mSM_OVL_NONE; i++) {
+        if (type == mSM_OVL_INVENTORY) {
+            return TRUE;
+        }
+        type = play->submenu.overlay->menu_info[type].pre_menu_type;
+    }
+    return play->submenu.current_menu_type == mSM_OVL_NONE;
 }
 
 /* Run the actors as if nothing were pressed, so the menu's buttons don't also move the player. */

@@ -193,6 +193,12 @@ static void aMBX_actor_move(ACTOR* actorx, GAME* game) {
     MAILBOX_ACTOR* actor = (MAILBOX_ACTOR*)actorx;
     GAME_PLAY* play = (GAME_PLAY*)game;
 
+    #ifdef TARGET_3DS
+      /* Stay open while the menu is up. */
+      if (actor->action == aMBX_ACT_PL_CLOSE && play->submenu.process_status != mSM_PROCESS_WAIT) {
+        return;
+      }
+    #endif
     aMBX_anime_proc(actorx, play);
     actor->act_proc(actor, play);
     aMBX_setup_flag_se(actor);

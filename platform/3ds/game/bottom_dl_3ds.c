@@ -79,7 +79,7 @@ void bottom_dl_build_menu(GAME* game, const void* context)
 {
     Submenu* submenu = (Submenu*)context;
     int type = submenu->current_menu_type;
-    if (type == mSM_OVL_WARNING) {
+    if (type == mSM_OVL_WARNING || type == mSM_OVL_MAILBOX) {
       type = submenu->overlay->menu_info[type].pre_menu_type; /* the menu underneath */
     }
     ac3ds_menu_zoom = type == mSM_OVL_INVENTORY ? INVENTORY_ZOOM : 1.0f;
