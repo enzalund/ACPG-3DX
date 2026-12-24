@@ -1764,12 +1764,14 @@ typedef void (*mED_EDIT_FUNC)(Submenu*, mSM_MenuInfo_c*);
 #ifdef TARGET_3DS
 static u32 s_flash;        /* button to show as pressed after a tap */
 static int s_flash_frames;
+static int s_no_key;       /* no character selected (the stylus slid off the keys onto a button) */
+static int s_touched_key;  /* the current touch has been over a key */
 #endif
 #ifdef TARGET_3DS
 /* While the stylus is down: show what it's over, without doing anything yet. */
 static void mED_3ds_hover(mED_Ovl_c* editor_ovl, f32 tx, f32 ty) {
     static const f32 slide[mED_ROWS] = { 0.0f, 3.0f, 7.0f, 10.0f };
-    f32 dx = tx - 63.0f;
+    f32 dx = tx - 60.5f;
     f32 dy = ty - 205.5f;
     u32 press = 0;
 
@@ -1802,11 +1804,16 @@ static void mED_3ds_hover(mED_Ovl_c* editor_ovl, f32 tx, f32 ty) {
             if (col < mED_COLUMNS && mED_get_code(editor_ovl, col, row) != CHAR_SPACE_3) {
                 editor_ovl->select_col = col;
                 editor_ovl->select_row = row;
+                s_no_key = FALSE;
+                s_touched_key = TRUE;
             }
         }
     }
 #undef HIT
 
+    if (s_touched_key && (press != 0 || (tx >= 135.0f && tx < 170.0f && ty >= 198.0f && ty < 222.0f))) {
+      s_no_key = TRUE; /* slid from the keys onto a button (or ok) */
+    }
     if (press != 0) {
         s_flash = press;
         s_flash_frames = 1;
@@ -1912,7 +1919,13 @@ f32 ty;
 int down = mTG_3ds_held(&tx, &ty);
 int released = was_down && !down;
 
+if (editor_ovl->stick_area != mED_STICK_AREA_CENTER) {
+    s_no_key = FALSE; /* moving with the stick brings the selection back */
+}
 s_flash_frames = 0;
+if (down && !was_down) {
+    s_touched_key = FALSE; /* a new touch */
+}
 if (down) {
     last_x = tx;
     last_y = ty;
@@ -1931,7 +1944,7 @@ if (released) {
 
                         tx -= menu_info->position[0];
                         ty += menu_info->position[1];
-                        dx = tx - 63.0f; /* from the middle of the D-pad */
+                        dx = tx - 60.5f; /* from the middle of the D-pad */
                         dy = ty - 205.5f;
 
 #define HIT(x0, x1, y0, y1) (tx >= (x0) && tx < (x1) && ty >= (y0) && ty < (y1))
@@ -1969,7 +1982,7 @@ if (released) {
                             int code = mED_get_code(editor_ovl, editor_ovl->select_col, editor_ovl->select_row);
 
                             press = BUTTON_A;
-                            if (code != CHAR_SPACE_3) {
+                            if (code != CHAR_SPACE_3 && !s_no_key) {
                                 editor_ovl->now_code = code;
                                 editor_ovl->command = mED_COMMAND_OUTPUT_CODE;
                             }
@@ -2423,7 +2436,7 @@ static void mED_KeyDraw_keyboard(GRAPH* graph, mED_Ovl_c* editor_ovl) {
         col_idx = 1;
     }
 
-    selected_col = editor_ovl->select_col;
+    selected_col = s_no_key ? -1 : editor_ovl->select_col;
     selected_row = editor_ovl->select_row;
     color = &sel_col[col_idx];
 
@@ -2698,7 +2711,7 @@ static void mED_StringsDraw_keyboard(mED_Ovl_c* editor_ovl, GAME* game, f32 x, f
 
     int column;
     int row;
-    int sel_col = editor_ovl->select_col;
+    int sel_col = s_no_key ? -1 : editor_ovl->select_col;
     int sel_row = editor_ovl->select_row;
 
     for (row = 0; row < mED_ROWS; row++) {
@@ -2737,7 +2750,7 @@ static void mED_StringsDraw_select(mED_Ovl_c* editor_ovl, GAME* game, f32 x, f32
     static rgba_t sp_col = { 255, 255, 255, 255 };
     u8 code = mED_get_code(editor_ovl, editor_ovl->select_col, editor_ovl->select_row);
 
-    if (code != CHAR_SPACE_3) {
+    if (code != CHAR_SPACE_3 && !s_no_key) {
         f32 text_x = (237.0f + x) + 5.0f;
         f32 text_y = (177.0f - y) + 3.0f;
 
