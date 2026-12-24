@@ -7687,7 +7687,7 @@ static int s_tap_frames;     /* a fresh tap still to be handled */
 static int s_press_frames;   /* counting down to the A press */
 
 /* Drag and drop: pick up with L, carry the cursor under the stylus, put down with A. */
-enum { DRAG_NONE, DRAG_PICK_UP, DRAG_CARRY, DRAG_PUT_DOWN, DRAG_TIDY };
+enum { DRAG_NONE, DRAG_PICK_UP, DRAG_CARRY, DRAG_PUT_DOWN, DRAG_TIDY, DRAG_IGNORE };
 static int s_drag, s_drag_wait, s_down;
 static f32 s_start_x, s_start_y, s_now_x, s_now_y;
 static f32 s_popup_x, s_popup_y, s_popup_row, s_popup_w; /* first choice of the open pop-up */
@@ -7696,7 +7696,7 @@ static f32 s_popup_x, s_popup_y, s_popup_row, s_popup_w; /* first choice of the 
 extern int mTG_3ds_drag_state(f32* x, f32* y) {
     *x = s_now_x;
     *y = s_now_y;
-    if (s_drag == DRAG_NONE) {
+    if (s_drag == DRAG_NONE || s_drag == DRAG_IGNORE) {
         return 0;
     }
     return (s_drag == DRAG_CARRY && s_down) ? 2 : 1;
@@ -7730,20 +7730,27 @@ extern void mTG_3ds_stylus(int down, int px, int py) {
 static int mTG_3ds_point(Submenu* submenu, mSM_MenuInfo_c* menu_info, mTG_tag_c* tag, f32 x, f32 y) {
     static const int tables[] = { mTG_TABLE_ITEM, mTG_TABLE_MAIL,  mTG_TABLE_MONEY,   mTG_TABLE_PLAYER,
                                   mTG_TABLE_BG,   mTG_TABLE_INVENTORY_WC_ORG, mTG_TABLE_WCHANGE, mTG_TABLE_COLLECT };
+    /* The post office's saved letters: their slots, yours, the page tabs and the page title. */
+    static const int letter_tables[] = { mTG_TABLE_CPMAIL, mTG_TABLE_MAIL, mTG_TABLE_CPMAIL_WC, mTG_TABLE_CPMAIL_TI };
+    int letters = menu_info->menu_type == mSM_OVL_CPMAIL;
+    int count = letters ? (int)(sizeof(letter_tables) / sizeof(letter_tables[0]))
+                        : (int)(sizeof(tables) / sizeof(tables[0]));
     int best_table = -1;
     int best_idx = 0;
     f32 best = 1.0f; /* distance squared, as a share of the slot's reach */
     int i;
     int idx;
 
-    for (i = 0; i < (int)(sizeof(tables) / sizeof(tables[0])); i++) {
-        int table = tables[i];
-        int collection_page = submenu->overlay->inventory_ovl->page_order[0] != mIV_PAGE_INVENTORY;
+    for (i = 0; i < count; i++) {
+        int table = letters ? letter_tables[i] : tables[i];
+        int collection_page = !letters && submenu->overlay->inventory_ovl->page_order[0] != mIV_PAGE_INVENTORY;
         f32 reach = table == mTG_TABLE_PLAYER ? 30.0f : 14.0f;
 
         if ((table == mTG_TABLE_COLLECT && !collection_page) ||
             (collection_page && table != mTG_TABLE_COLLECT && table != mTG_TABLE_WCHANGE) ||
-            !mTG_move_check_hand_item(submenu, table)) {
+            !mTG_move_check_hand_item(submenu, table) ||
+            /* a carried letter can only go in a letter slot */
+            (!mTG_check_hand_condition(submenu) && (table == mTG_TABLE_CPMAIL_WC || table == mTG_TABLE_CPMAIL_TI))) {
             continue;
         }
 
@@ -7788,7 +7795,7 @@ static void mTG_3ds_tap_cursor(Submenu* submenu, mSM_MenuInfo_c* menu_info, mTG_
     int ready = hand_ovl->info.act == mHD_ACTION_CLOSE_KEEP || hand_ovl->info.act == mHD_ACTION_SASU;
     u32* trigger = (u32*)&submenu->overlay->menu_control.trigger;
 
-    if (menu_info->menu_type != mSM_OVL_INVENTORY) {
+    if (menu_info->menu_type != mSM_OVL_INVENTORY && menu_info->menu_type != mSM_OVL_CPMAIL) {
         return;
     }
 
@@ -7798,7 +7805,7 @@ static void mTG_3ds_tap_cursor(Submenu* submenu, mSM_MenuInfo_c* menu_info, mTG_
                 if (ready && mTG_3ds_point(submenu, menu_info, tag, s_start_x, s_start_y)) {
                     s_drag_wait = 2;
                 } else if (ready) {
-                    s_drag = DRAG_NONE; /* didn't start on a slot */
+                    s_drag = DRAG_IGNORE; /* didn't start on a slot */
                 }
             } else if (--s_drag_wait == 0) {
                 *trigger |= BUTTON_L;
@@ -7811,7 +7818,7 @@ static void mTG_3ds_tap_cursor(Submenu* submenu, mSM_MenuInfo_c* menu_info, mTG_
             if (s_drag_wait > 0) {
                 s_drag_wait--;
             } else if (mTG_check_hand_condition(submenu)) {
-                s_drag = DRAG_NONE; /* there was nothing to pick up */
+                s_drag = DRAG_IGNORE; /* there was nothing to pick up */
             } else if (ready) {
                 int on_slot = mTG_3ds_point(submenu, menu_info, tag, s_now_x, s_now_y);
 
@@ -7824,7 +7831,8 @@ static void mTG_3ds_tap_cursor(Submenu* submenu, mSM_MenuInfo_c* menu_info, mTG_
 
         case DRAG_PUT_DOWN:
             if (--s_drag_wait <= 0) {
-                if (menu_info->data0 == mSM_IV_OPEN_NORMAL && hand_ovl->info.act == mHD_ACTION_CLOSE_KEEP &&
+                if ((menu_info->menu_type == mSM_OVL_CPMAIL || menu_info->data0 == mSM_IV_OPEN_NORMAL) &&
+                    hand_ovl->info.act == mHD_ACTION_CLOSE_KEEP &&
                     mTG_check_move_proc(submenu, tag) && mHD_3ds_quick_put(submenu)) {
                     mTG_init_tag_data_item_win(submenu);
                     s_drag = DRAG_NONE;
@@ -7932,6 +7940,9 @@ static void mTG_move_cpmail(Submenu* submenu, mSM_MenuInfo_c* menu_info, mTG_tag
     if (cmpmail_ovl->mark_flag == 2) {
         mTG_cpack_change_mail_mark(submenu, menu_info, tag);
     } else {
+#ifdef TARGET_3DS
+        mTG_3ds_tap_cursor(submenu, menu_info, tag);
+#endif
         mTG_move_base(submenu, menu_info, tag);
     }
 }

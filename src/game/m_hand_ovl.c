@@ -565,11 +565,15 @@ extern int mHD_3ds_quick_put(Submenu* submenu) {
     int target = submenu->overlay->tag_ovl->get_table_idx_proc(tag);
 
     if (hand_ovl->info.item == EMPTY_NO && mMl_check_not_used_mail(&hand_ovl->info.mail) != TRUE &&
-        hand_ovl->info.hold_tbl == mTG_TABLE_MAIL && tag->table == mTG_TABLE_MAIL) {
+        (hand_ovl->info.hold_tbl == mTG_TABLE_MAIL || hand_ovl->info.hold_tbl == mTG_TABLE_CPMAIL) &&
+        (tag->table == mTG_TABLE_MAIL || tag->table == mTG_TABLE_CPMAIL)) {
+        mTG_Ovl_c* tag_ovl = submenu->overlay->tag_ovl;
+
         s_quiet_drop = TRUE;
-        mHD_drop_mail(submenu, &Now_Private->mail[target]);
+        mHD_drop_mail(submenu, tag_ovl->get_mail_pointer_proc(submenu, NULL)); /* under the cursor */
         if (mMl_check_not_used_mail(&hand_ovl->info.mail) != TRUE) {
-            mHD_drop_mail(submenu, &Now_Private->mail[origin]); /* the displaced letter */
+            /* the displaced letter goes where the drag started */
+            mHD_drop_mail(submenu, tag_ovl->get_mail_pointer_proc(submenu, hand_ovl));
         }
         s_quiet_drop = FALSE;
 
