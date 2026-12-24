@@ -1984,7 +1984,32 @@ static void mIV_inventory_ovl_draw(Submenu* submenu, GAME* game) {
         }
         menu_info->position[1] = mIV_page_pos_y(timer);
     }
-    mIV_set_dl(submenu, menu_info, game);
+    #ifdef TARGET_3DS
+      {
+        /* The inventory stays enlarged even with another menu in front of it. */
+        extern f32 ac3ds_menu_zoom;
+        f32 old_zoom = ac3ds_menu_zoom;
+        Mtx* old_projection = submenu->overlay->projection_matrix;
+        Mtx* projection = GRAPH_ALLOC_TYPE(game->graph, Mtx, 1);
+
+        ac3ds_menu_zoom = 1.2f;
+        mFont_CulcOrthoMatrix(projection);
+        submenu->overlay->projection_matrix = projection;
+        OPEN_POLY_OPA_DISP(game->graph);
+        gSPMatrix(POLY_OPA_DISP++, projection, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_PROJECTION);
+        CLOSE_POLY_OPA_DISP(game->graph);
+
+        mIV_set_dl(submenu, menu_info, game);
+
+        OPEN_POLY_OPA_DISP(game->graph);
+        gSPMatrix(POLY_OPA_DISP++, old_projection, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_PROJECTION);
+        CLOSE_POLY_OPA_DISP(game->graph);
+        submenu->overlay->projection_matrix = old_projection;
+        ac3ds_menu_zoom = old_zoom;
+      }
+    #else
+      mIV_set_dl(submenu, menu_info, game);
+    #endif
     menu_info->position[1] = pos_y;
 }
 

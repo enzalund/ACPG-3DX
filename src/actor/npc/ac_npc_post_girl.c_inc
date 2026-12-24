@@ -311,20 +311,43 @@ void aPG_card_save_menu_close_wait(NPC_POSTGIRL_ACTOR *postgirl, GAME_PLAY *play
 void aPG_receive_menu_close_wait(NPC_POSTGIRL_ACTOR *postgirl, GAME_PLAY *play) {
     static int msg_no[5] = {0x8e3, 0x8b9, 0x8e1, 0x8b5, 0x1bd7};
     static int next_act_idx[5] = {aPG_ACTION_MSG_WIN_OPEN_WAIT, aPG_ACTION_RECEIVE_DEMO_START_WAIT, aPG_ACTION_REFUSE_DEMO_START_WAIT, aPG_ACTION_REFUSE_DEMO_START_WAIT, aPG_ACTION_REFUSE_DEMO_START_WAIT};
+    extern int ac3ds_send_queue;
+
     if (play->submenu.open_flag == FALSE) {
         Submenu_Item_c *submenu_item;
         int next = -1;
+
         if (mMl_check_not_used_mail(&play->submenu.mail) == TRUE) {
             postgirl->next_action = aPG_ACTION_CHECK_RECEIVE_AFTER;
             next = 0;
         } else {
             int dest = aPG_check_destination(&play->submenu.mail);
             switch (dest) {
-            case 0:
+            case 0: {
+                int i;
+
                 mPO_receipt_proc(&play->submenu.mail, mPO_SENDTYPE_MAIL);
+
+                /* the other marked letters; any that can't go stay in your pockets */
+                for (i = 0; i < mPr_INVENTORY_MAIL_COUNT; i++) {
+                    Mail_c *mail = &Now_Private->mail[i];
+
+                    if ((ac3ds_send_queue & (1 << i)) != 0 && mPO_get_keep_mail_sum() < mPO_MAIL_STORAGE_SIZE &&
+                        !mMl_check_not_used_mail(mail) && mMl_check_send_mail(mail) && aPG_check_destination(mail) == 0) {
+                        Mail_c copy;
+
+                        mMl_copy_mail(&copy, mail);
+                        copy.content.font = mMl_FONT_RECV;
+                        if (mPO_receipt_proc(&copy, mPO_SENDTYPE_MAIL)) {
+                            mMl_clear_mail(mail);
+                        }
+                    }
+                }
+
                 postgirl->next_action = aPG_ACTION_RECEIVE_AFTER_MSG_END_WAIT;
                 next = 1;
                 break;
+            }
             case 1:
             case 2:
             case 3:
@@ -337,6 +360,7 @@ void aPG_receive_menu_close_wait(NPC_POSTGIRL_ACTOR *postgirl, GAME_PLAY *play) 
             }
             mMl_clear_mail(&play->submenu.mail);
         }
+        ac3ds_send_queue = 0;
 
         if (next >= 0) {
             aPG_ChangeMsgData(postgirl, msg_no[next]);

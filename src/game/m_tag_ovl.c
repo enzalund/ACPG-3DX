@@ -3563,12 +3563,26 @@ static void mTG_dump_item_proc(Submenu* submenu, mSM_MenuInfo_c* menu_info) {
     sAdo_SysTrgStart(NA_SE_435);
 }
 
+int ac3ds_send_queue = 0; /* other marked letters, one bit per slot */
 static void mTG_send_proc(Submenu* submenu, mSM_MenuInfo_c* menu_info) {
     mTG_tag_c* tag = &submenu->overlay->tag_ovl->tags[0];
     int idx = mTG_get_table_idx(tag);
     Mail_c* mail = &Now_Private->mail[idx];
     Submenu_Item_c* item_p = submenu->item_p;
 
+    {
+      int i;
+
+      ac3ds_send_queue = 0;
+      for (i = 0; i < mPr_INVENTORY_MAIL_COUNT; i++) {
+        int marked = FALSE;
+
+        mTG_mark_mainX(submenu, menu_info, mTG_TABLE_MAIL, i, mTG_MARK_CHK, &marked);
+        if (marked && i != idx) {
+            ac3ds_send_queue |= 1 << i;
+        }
+      }
+    }
     mail->content.font = mMl_FONT_RECV;
     mMl_copy_mail(&submenu->mail, mail);
     mMl_clear_mail(mail);
@@ -4340,6 +4354,11 @@ static int mTG_mark_enable_check(int menu_type, int param, int table, u8 field_t
                             break;
                     }
                     break;
+                case mSM_IV_OPEN_SEND_MAIL:
+                  if (table == mTG_TABLE_MAIL) {
+                    res = mTG_MARK_TYPE_INV_FG_MAIL;
+                  }
+                  break;
                 case mSM_IV_OPEN_MAILBOX:
                     res = mTG_MARK_TYPE_INV_MAILBOX;
                     break;
@@ -4472,6 +4491,10 @@ static int mTG_mark_main_sub(Submenu* submenu, int menu_type, int param, int tab
                         if ((mTG_mail_check(mail) & mTG_MAIL_FLAG_RECV) != mTG_MAIL_FLAG_RECV) {
                             return FALSE;
                         }
+                    } else if (param == mSM_IV_OPEN_SEND_MAIL) {
+                      if (!mMl_check_send_mail(mail)) {
+                        return FALSE; /* only letters that can be sent */
+                      }
                     } else {
                         if ((mail->content.font != mMl_FONT_RECV_READ &&
                              mail->content.font != mMl_FONT_RECV_PLAYER_PRESENT_READ) ||
@@ -6855,7 +6878,8 @@ static int mTG_select_tag_decide_mail(Submenu* submenu, mSM_MenuInfo_c* menu_inf
     mIV_Ovl_c* inv_ovl = submenu->overlay->inventory_ovl;
     int ret_tag_type = mTG_TYPE_NONE;
 
-    if (tag->table == mTG_TABLE_MAIL && inv_ovl->mail_mark_bitfield2 != 0) {
+    if (tag->table == mTG_TABLE_MAIL && inv_ovl->mail_mark_bitfield2 != 0 &&
+      !(menu_info->menu_type == mSM_OVL_INVENTORY && menu_info->data0 == mSM_IV_OPEN_SEND_MAIL)) {
         int idx = mTG_get_table_idx(&submenu->overlay->tag_ovl->tags[0]);
 
         if ((inv_ovl->mail_mark_bitfield2 & (1 << idx)) != 0) {
@@ -7815,6 +7839,16 @@ static int mTG_3ds_point(Submenu* submenu, mSM_MenuInfo_c* menu_info, mTG_tag_c*
 
 extern int mHD_3ds_quick_put(Submenu* submenu);
 
+/* Hands a waiting tap to another menu, in top-left 320x240 coordinates. */
+extern int mTG_3ds_take_tap(f32* x, f32* y) {
+    if (s_tap_frames == 0) {
+        return FALSE;
+    }
+    s_tap_frames = 0;
+    *x = s_tap_x + 160.0f;
+    *y = 120.0f - s_tap_y;
+    return TRUE;
+}
 static void mTG_3ds_tap_cursor(Submenu* submenu, mSM_MenuInfo_c* menu_info, mTG_tag_c* tag) {
     mHD_Ovl_c* hand_ovl = submenu->overlay->hand_ovl;
     int ready = hand_ovl->info.act == mHD_ACTION_CLOSE_KEEP || hand_ovl->info.act == mHD_ACTION_SASU;
