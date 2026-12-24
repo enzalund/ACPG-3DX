@@ -7767,6 +7767,10 @@ static int mTG_3ds_point(Submenu* submenu, mSM_MenuInfo_c* menu_info, mTG_tag_c*
             dx = x - (pos[0] + menu_info->position[0]) * 0.975f;
             dy = y - (pos[1] + menu_info->position[1]);
             d = (dx * dx + dy * dy) / (reach * reach);
+            if (table == mTG_TABLE_MONEY) {
+              /* only the oval with the number in it */
+              d = (x > -23.0f && x < 22.0f && y > 6.0f && y < 18.0f) ? 0.5f : 2.0f;
+            }
             if (d < best) {
                 best = d;
                 best_table = table;
@@ -7811,6 +7815,11 @@ static void mTG_3ds_tap_cursor(Submenu* submenu, mSM_MenuInfo_c* menu_info, mTG_
           }
           return;
         case DRAG_PICK_UP:
+            if (!mTG_check_hand_condition(submenu)) {
+              s_drag = DRAG_CARRY; /* already holding something: just carry it */
+              s_drag_wait = 0;
+              return;
+            }
             if (s_drag_wait == 0) {
                 if (ready && mTG_3ds_point(submenu, menu_info, tag, s_start_x, s_start_y)) {
                     s_drag_wait = 2;
