@@ -148,8 +148,20 @@ static void mHD_hand_position_move(Submenu* submenu) {
         if (drag != 0 && hand_ovl->info.move_flag != mHD_MOVE_SWITCH_LEFT &&
             hand_ovl->info.move_flag != mHD_MOVE_SWITCH_RIGHT) {
             /* No easing: sit under the stylus while carrying, otherwise jump to the slot. */
-            hand_ovl->info.pos[0] = drag == 2 ? x / 0.975f : pos[0];
-            hand_ovl->info.pos[1] = drag == 2 ? y : pos[1];
+            if (drag == 2) {
+              /* Put the held item, not the hand, under the stylus. */
+              f32 cos_x = cos_s(DEG2SHORT_ANGLE(-135.0f)); /* the hand's tilt, as used to draw it */
+              f32 sin_z = sin_s(DEG2SHORT_ANGLE(70.3125f));
+              f32 cos_z = cos_s(DEG2SHORT_ANGLE(70.3125f));
+              f32 ofs_x = hand_ovl->info.ofs[0] - 6.9f;
+              f32 ofs_y = hand_ovl->info.ofs[1] + 7.0f;
+
+              hand_ovl->info.pos[0] = x / 0.975f - (ofs_x * cos_z + ofs_y * (-cos_x * sin_z) + 1.5f);
+              hand_ovl->info.pos[1] = y - (ofs_x * sin_z + ofs_y * (cos_x * cos_z) - 11.5f);
+        } else {
+              hand_ovl->info.pos[0] = pos[0];
+              hand_ovl->info.pos[1] = pos[1];
+        }
             hand_ovl->info.move_flag = mHD_MOVE_NONE;
             return;
         }
@@ -197,6 +209,10 @@ static void mHD_hand_position_move(Submenu* submenu) {
         hand_ovl->info.move_flag = mHD_MOVE_NONE;
     }
 }
+
+#ifdef TARGET_3DS
+static int s_quiet_drop; /* set while a dragged item is put down instantly */
+#endif
 
 static void mHD_drop_item(Submenu* submenu, mTG_tag_c* tag, mActor_name_t* item, Mail_c* mail) {
     Submenu_Overlay_c* overlay = submenu->overlay;
@@ -254,6 +270,9 @@ static void mHD_drop_item(Submenu* submenu, mTG_tag_c* tag, mActor_name_t* item,
                 }
 
                 hand_ovl->info.next_act = mHD_ACTION_CLOSE;
+#ifdef TARGET_3DS
+                if (!s_quiet_drop)
+#endif
                 sAdo_SysTrgStart(NA_SE_41C);
 
                 if (mail != NULL) {
@@ -529,6 +548,40 @@ static void mHD_open_end_proc_item_type0(Submenu* submenu, int idx, int table) {
     mQst_CheckPutItem(hand_ovl->info.item, idx);
     mHD_drop_item2(submenu, tag, &Now_Private->inventory.pockets[idx], idx);
 }
+
+#ifdef TARGET_3DS
+/* Puts a dragged pocket item into the slot under the cursor at once. A displaced item goes to the
+   slot the drag started from. Uses the game's own put-down steps, without the hand animation. */
+extern int mHD_3ds_quick_put(Submenu* submenu) {
+    mHD_Ovl_c* hand_ovl = submenu->overlay->hand_ovl;
+    mTG_tag_c* tag = &submenu->overlay->tag_ovl->tags[0];
+    int origin = hand_ovl->info.hold_idx;
+    int target = submenu->overlay->tag_ovl->get_table_idx_proc(tag);
+
+    if (hand_ovl->info.item == EMPTY_NO || hand_ovl->info.hold_tbl != mTG_TABLE_ITEM ||
+        tag->table != mTG_TABLE_ITEM) {
+        return FALSE;
+    }
+
+    s_quiet_drop = TRUE;
+    mHD_open_end_proc_item_type0(submenu, target, mTG_TABLE_ITEM);
+    if (hand_ovl->info.item != EMPTY_NO) {
+        int col = tag->tag_col;
+        int row = tag->tag_row;
+
+        tag->tag_col = origin % mIV_ITEM_COLUMNS;
+        tag->tag_row = origin / mIV_ITEM_COLUMNS;
+        mHD_open_end_proc_item_type0(submenu, origin, mTG_TABLE_ITEM);
+        tag->tag_col = col;
+        tag->tag_row = row;
+    }
+    s_quiet_drop = FALSE;
+
+    hand_ovl->info.next_act = mHD_ACTION_SASU;
+    hand_ovl->info.move_flag = mHD_MOVE_NORMAL;
+    return TRUE;
+}
+#endif
 
 static void mHD_open_end_proc_item_type1(Submenu* submenu, int idx, int table) {
     mHD_Ovl_c* hand_ovl = submenu->overlay->hand_ovl;

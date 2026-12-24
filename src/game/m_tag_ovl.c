@@ -7781,6 +7781,8 @@ static int mTG_3ds_point(Submenu* submenu, mSM_MenuInfo_c* menu_info, mTG_tag_c*
     return TRUE;
 }
 
+extern int mHD_3ds_quick_put(Submenu* submenu);
+
 static void mTG_3ds_tap_cursor(Submenu* submenu, mSM_MenuInfo_c* menu_info, mTG_tag_c* tag) {
     mHD_Ovl_c* hand_ovl = submenu->overlay->hand_ovl;
     int ready = hand_ovl->info.act == mHD_ACTION_CLOSE_KEEP || hand_ovl->info.act == mHD_ACTION_SASU;
@@ -7822,9 +7824,15 @@ static void mTG_3ds_tap_cursor(Submenu* submenu, mSM_MenuInfo_c* menu_info, mTG_
 
         case DRAG_PUT_DOWN:
             if (--s_drag_wait <= 0) {
-                *trigger |= BUTTON_A;
-                s_drag = DRAG_TIDY;
-                s_drag_wait = 4;
+                if (menu_info->data0 == mSM_IV_OPEN_NORMAL && hand_ovl->info.act == mHD_ACTION_CLOSE_KEEP &&
+                    mTG_check_move_proc(submenu, tag) && mHD_3ds_quick_put(submenu)) {
+                    mTG_init_tag_data_item_win(submenu);
+                    s_drag = DRAG_NONE;
+                } else {
+                    *trigger |= BUTTON_A;
+                    s_drag = DRAG_TIDY;
+                    s_drag_wait = 4;
+                }
             }
             return;
 
