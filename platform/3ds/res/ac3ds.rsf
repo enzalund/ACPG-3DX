@@ -4,12 +4,12 @@
 
 BasicInfo:
   Title                   : ac3ds
-  ProductCode             : CTR-P-AC3D
+  ProductCode             : CTR-P-AC3DX
   Logo                    : Homebrew
 
 TitleInfo:
   Category                : Application
-  UniqueId                : 0xfac3d # homebrew range; the title ID is 000400000fac3d00
+  UniqueId                : 0xfac3e # homebrew range; the title ID is 000400000fac3d00
 
 Option:
   UseOnSD                 : true

@@ -8,7 +8,7 @@ RES=$P3DS/res
 DKP=${DEVKITPRO:-/opt/devkitpro}
 BUILD=$ROOT/build/3ds-release
 OUT=$ROOT/build/release
-REPO=paaime/ac-3ds
+REPO=enzalund/ACPG-3DX
 SOURCE_URL=https://github.com/$REPO
 ALLOW_DIRTY=0
 

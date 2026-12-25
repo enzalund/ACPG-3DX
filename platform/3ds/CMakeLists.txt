@@ -228,12 +228,12 @@ target_link_options(ac3ds PRIVATE "-Wl,-Map,${CMAKE_CURRENT_BINARY_DIR}/ac3ds.ma
 if(AC3DS_DEBUG)
     set(AC3DS_TITLE "Animal Crossing 3DS (developer)")
 else()
-    set(AC3DS_TITLE "Animal Crossing 3DS")
+    set(ACPG 3DX "Animal Crossing: Population Growing 3DX")
 endif()
 ctr_generate_smdh(ac3ds.smdh
     NAME "${AC3DS_TITLE}"
     DESCRIPTION "${AC3DS_TITLE} ${PROJECT_VERSION}."
-    AUTHOR "paaime"
+    AUTHOR "paaime, enzalund"
     ICON "${P3DS}/res/icon.png"
 )
 ctr_create_3dsx(ac3ds SMDH ac3ds.smdh)
