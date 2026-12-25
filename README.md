@@ -1,25 +1,12 @@
-# Animal Crossing Nintendo 3DS Port
+# Animal Crossing: Population Growing 3DX
 
-A native port of **Animal Crossing** (GameCube, USA) to the New Nintendo 3DS family, as homebrew. The game's
-original C code, from the [ac-decomp](https://github.com/ACreTeam/ac-decomp) decompilation, runs on the 3DS's
-ARM11, and the GameCube's graphics API is translated to the 3DS's PICA200 GPU through citro3d. It is a fork of
-[ACGC-PC-Port](https://github.com/flyngmt/ACGC-PC-Port), the PC port it builds on.
+This project is a fork of paaime's [Animal Crossing Nintendo 3DS Port](https://github.com/paaime/ac-3ds), a native port of **Animal Crossing: Population Growing**. His port uses C code from [ac-decomp](https://github.com/ACreTeam/ac-decomp), runs on the 3DS's ARM11, and the GameCube's graphics API is translated to the 3DS's PICA200 GPU through citro3d. His project (which this is a fork of) is a fork of [ACGC-PC-Port](https://github.com/flyngmt/ACGC-PC-Port).
 
-**No game data is included.** The game reads everything from your own disc image of Animal Crossing (USA)
-when it starts. This repository holds only source code.
+**No game data is included.** The game reads everything from your own disc image of Animal Crossing (USA) when it starts. This repository holds only source code.
 
 Supported version: **GAFE01, revision 0 (USA)**.
 
-> **Still in development.** This is an early version (0.1): expect bugs. Feedback, bug reports and ideas are all
-> welcome: see [Feedback](#feedback).
-
-[![Animal Crossing (GameCube) running natively on the 3DS](https://img.youtube.com/vi/zcvUqQQ_Qu8/maxresdefault.jpg)](https://www.youtube.com/watch?v=zcvUqQQ_Qu8)
-
-## About this fork
-
-Based on [paaime/ac-3ds](https://github.com/paaime/ac-3ds).
-This fork adds touchscreen controls and quality-of-life changes.
-My changes are under the MIT license. Developed with help from Claude.
+> **Still in development.** This is an early version: expect bugs. Feedback, bug reports and ideas are all welcome: see [Feedback](#feedback). Please note that I know next to nothing about coding or game development and am simply vibe coding (using AI to write code). I'm not proud of it, but I wanted to make changes to this project myself and, short of completely changing the trajectory of my college life, this is how I could do it.
 
 ## Features
 
@@ -38,37 +25,24 @@ My changes are under the MIT license. Developed with help from Claude.
 
 ## Features added in this fork
 
-- **The game stays running** when in the inventory
-- **Touchscreen support** for menuing, dialogue choices, inventory management, etc.
+- **Game keeps running** when inventory is open
+- **Touchscreen support** for menuing, inventory management, and dialogue
 - **Sending multiple letters** at once
 
 ## Requirements
 
-- A **New 3DS, New 3DS XL or New 2DS XL** with custom firmware ([Luma3DS](https://github.com/LumaTeam/Luma3DS))
-  and the Homebrew Launcher, or FBI to install the `.cia`.
-  An **original 3DS or 2DS** hasn't been tested: the game warns you and lets you try (see below).
-- **Your own disc image** of Animal Crossing (USA), as `.iso`, `.gcm` or `.ciso`. RVZ and NKit images must be
-  converted to ISO first (in Dolphin: right-click the game, Convert File).
-- For sound, the **DSP firmware dump**, `sdmc:/3ds/dspfirm.cdc`. If you don't have it: open the Rosalina menu
-  (L + Down + SELECT), Miscellaneous options, Dump DSP firmware.
+- A **New 3DS, New 3DS XL or New 2DS XL** with custom firmware ([Luma3DS](https://github.com/LumaTeam/Luma3DS)) and the Homebrew Launcher. An **original 3DS or 2DS** hasn't been tested: the game warns you and lets you try (see below).
+- **Your own disc image** of Animal Crossing (USA), as `.iso`, `.gcm` or `.ciso`. RVZ and NKit images must be converted to ISO first (in Dolphin: right-click the game, Convert File).
+- For sound, the **DSP firmware dump**, `sdmc:/3ds/dspfirm.cdc`. If you don't have it: open the Rosalina menu (L + Down + SELECT), Miscellaneous options, Dump DSP firmware.
 
 ## Installation
 
 1. Download the latest release from the [Releases](../../releases) page.
 2. On the SD card, make the folder `sdmc:/3ds/ac3ds/` and put your disc image in it.
 3. Then either:
-   - **`ac3ds.cia`**: install it with FBI. *Animal Crossing 3DS* appears on the HOME Menu.
-   - **`ac3ds.3dsx`**: copy it to `sdmc:/3ds/` and start it from the Homebrew Launcher. Open the Homebrew
-     Launcher through a game or Download Play, not from the Rosalina menu, so the game gets enough memory.
+   - **`ac3ds.3dsx`**: copy it to `sdmc:/3ds/` and start it from the Homebrew Launcher. Open the Homebrew Launcher through a game or Download Play, not from the Rosalina menu, so the game gets enough memory.
 
-The first start reads the disc image for a few seconds. If anything is wrong, the bottom screen says what and
-how to fix it.
-
-### On an original 3DS or 2DS
-
-It hasn't been tested. Use the `.cia`,
-which gets the most memory an original 3DS can give (75 MB, just under the 80 MB the game usually wants).
-Expect it to be slow, and to stop in busy places if it runs out of memory: save often.
+The first start reads the disc image for a few seconds. If anything is wrong, the bottom screen says what and how to fix it.
 
 ## Playing
 
@@ -88,11 +62,9 @@ In an NES game, hold **L and R and press ZL** to leave (L + R + Z on the GameCub
 
 ### The bottom screen
 
-Once you're in your town it shows the **town map**. Tap an acre to see its houses and owners; the map comes
-back to your acre after 15 seconds. Two round buttons sit in the top-right corner:
+Once you're in your town it shows the **town map**. Tap an acre to see its houses and owners; the map comes back to your acre after 15 seconds. Two round buttons sit in the top-right corner:
 
-- **Save** (the gyroid): saves as the gyroid in front of your house does, with the same "Save & Continue /
-  Save & Quit" choice, then puts you back on the spot you left. It appears only where the gyroid could save.
+- **Save** (the gyroid): saves as the gyroid in front of your house does, with the same "Save & Continue / Save & Quit" choice, then puts you back on the spot you left. It appears only where the gyroid could save.
 - **Options**: the port's settings; tap **Back** for the map.
 
 | Setting | What it does |
@@ -138,42 +110,23 @@ Your town is saved in `sdmc:/3ds/ac3ds/save/card_a/DobutsunomoriP_MURA.gci`, wit
 (`.bak1` to `.bak3`). It's a GameCube save file, the same format as Dolphin's GCI exports and the PC port's:
 copy a town in or out to play it elsewhere.
 
-## Roadmap
-
-What's planned for the next versions is in the [milestones](../../milestones): each feature there is an issue
-you can follow. Ideas that aren't planned yet are in [Discussions → Ideas](../../discussions/categories/ideas):
-upvote the ones you'd like most, they help decide what comes next.
-
-## Not available
-
-- The **Game Boy Advance link**: the island's GBA features, the e-Reader, and visiting another town's island.
-- Other regions and later revisions of the game: only GAFE01 revision 0.
-
 ## Troubleshooting
 
-- **"Not enough memory"**: start the Homebrew Launcher through a game or Download Play rather than the Rosalina
-  menu, or install the `.cia`.
+- **"Not enough memory"**: start the Homebrew Launcher through a game or Download Play rather than the Rosalina menu.
 - **No sound**: the DSP firmware dump is missing (see Requirements). The game tells you, then plays silently.
-- **"…isn't Animal Crossing"**, or another region's or a later release's version: only the USA version's first
-  release (GAFE01, revision 0) works. Dolphin can check a dump: right-click the game, Properties, Verify.
-- **The island is black and you fall through the ground**: this happens if the town was renamed with a save
-  editor that didn't rename the island's copy of the town name. Set the island's town name to your town's name
-  in the editor.
+- **"…isn't Animal Crossing"**, or another region's or a later release's version: only the USA version's first release (GAFE01, revision 0) works. Dolphin can check a dump: right-click the game, Properties, Verify.
+- **The island is black and you fall through the ground**: this happens if the town was renamed with a save editor that didn't rename the island's copy of the town name. Set the island's town name to your town's name in the editor.
 - Anything else: the log is `sdmc:/3ds/ac3ds/ac3ds.log`. Attach it to a bug report.
 
 ## Feedback
 
 The port is still in development, and every report helps.
 
-- **Bugs**: crashes, slowdowns, anything that looks wrong. First look through the [open issues](../../issues): if
-  yours is there, add what you saw to it rather than opening a new one. Otherwise open an
-  [issue](../../issues/new) with:
-  - your console (New 3DS, New 3DS XL, New 2DS XL, or an original 3DS or 2DS) and whether you use the `.cia` or
-    the `.3dsx`;
+- **Bugs**: crashes, slowdowns, anything that looks wrong. First look through the [open issues](../../issues): if yours is there, add what you saw to it rather than opening a new one. Otherwise open an [issue](../../issues/new) with:
+  - your console (New 3DS, New 3DS XL, New 2DS XL, or an original 3DS or 2DS);
   - what you did and what happened (a photo or a short video helps);
   - the log, `sdmc:/3ds/ac3ds/ac3ds.log` (if possible).
-- **Ideas and feature requests**: post them in [Discussions → Ideas](../../discussions/categories/ideas), or
-  upvote one that's already there.
+- **Ideas and feature requests**: post them in [Discussions → Ideas](../../discussions/categories/ideas), or upvote one that's already there.
 - **Questions**: ask in [Discussions → Q&A](../../discussions/categories/q-a).
 
 Pull requests are welcome too.
@@ -198,29 +151,23 @@ make -C platform/3ds/common test && make -C platform/3ds/gfx test
 platform/3ds/tools/make_release.sh
 ```
 
-The [3DS port's README](platform/3ds/README.md) covers the details: what the developer build adds, testing in
-the Azahar emulator, the tools the `.cia` needs, and the developer tools.
+The [3DS port's README](platform/3ds/README.md) covers the details: what the developer build adds, testing in the Azahar emulator, the tools the `.cia` needs, and the developer tools.
 
 ## How it works
 
-- **The game** is the decompilation's C code, compiled for the ARM11 with devkitARM. The few changes it needs
-  for the 3DS are marked `#ifdef TARGET_3DS`.
-- **Graphics**: the game draws through emu64, its N64-style display-list interpreter, which calls the GameCube's
-  GX API. A GX backend on citro3d records that state and turns each draw into PICA200 work. The TEV colour
-  combiners become PICA combiners; fog, EFB copies and the screen mapping stay on the GPU.
+- **The game** is the decompilation's C code, compiled for the ARM11 with devkitARM. The few changes it needs for the 3DS are marked `#ifdef TARGET_3DS`.
+- **Graphics**: the game draws through emu64, its N64-style display-list interpreter, which calls the GameCube's GX API. A GX backend on citro3d records that state and turns each draw into PICA200 work. The TEV colour combiners become PICA combiners; fog, EFB copies and the screen mapping stay on the GPU.
 - **The bottom screen** is drawn by the game's own map-menu code into a second render target.
-- **Ordinances**: the post office's new lines are written in the game's message format and added to its
-  dialogue at run time; the rest of the text comes from your disc.
+- **Ordinances**: the post office's new lines are written in the game's message format and added to its dialogue at run time; the rest of the text comes from your disc.
 - **Sound**: the game's audio mixer runs on the New 3DS's extra core and feeds the DSP through ndsp.
 - **Disc and saves**: the PC port's disc-image reader and GCI save code, unchanged.
 - **NES games** run on [QuickNES](https://github.com/libretro/QuickNES_Core), the part of it the port needs.
 
 ## Credits
 
-- **[ACreTeam](https://github.com/ACreTeam)** for [ac-decomp](https://github.com/ACreTeam/ac-decomp), the
-  complete C decompilation of Animal Crossing that everything here stands on.
-- **[flyngmt](https://github.com/flyngmt)** for [ACGC-PC-Port](https://github.com/flyngmt/ACGC-PC-Port), the PC
-  port whose platform layer, disc reader and save code this port reuses.
+- **[paaime](https://github.com/paaime)** for [ac-3ds](https://github.com/paaime/ac-3ds).
+- **[ACreTeam](https://github.com/ACreTeam)** for [ac-decomp](https://github.com/ACreTeam/ac-decomp), the complete C decompilation of Animal Crossing that everything here stands on.
+- **[flyngmt](https://github.com/flyngmt)** for [ACGC-PC-Port](https://github.com/flyngmt/ACGC-PC-Port), the PC port whose platform layer, disc reader and save code this port reuses.
 - **Shay Green (blargg)** and the **libretro** contributors for QuickNES.
 - **[devkitPro](https://devkitpro.org)** for devkitARM, libctru and citro3d.
 - The **[Azahar](https://azahar-emu.org)** team, whose emulator made most of the testing possible.
@@ -229,8 +176,6 @@ the Azahar emulator, the tools the `.cia` needs, and the developer tools.
 
 - The decompilation is CC0 1.0 (public domain); the PC port's layer is MIT: [LICENSE](LICENSE).
 - The 3DS port (`platform/3ds`) is MIT: [platform/3ds/LICENSE](platform/3ds/LICENSE).
-- QuickNES (`platform/3ds/lib/quicknes`) keeps its GNU LGPL 2.1 or later:
-  [its licence](platform/3ds/lib/quicknes/LICENSE) and [its changes](platform/3ds/lib/quicknes/README.md).
+- QuickNES (`platform/3ds/lib/quicknes`) keeps its GNU LGPL 2.1 or later: [its licence](platform/3ds/lib/quicknes/LICENSE) and [its changes](platform/3ds/lib/quicknes/README.md).
 
-Animal Crossing is a trademark of Nintendo. This project is not affiliated with or endorsed by Nintendo, and it
-contains no game data: you need your own copy of the game.
+Animal Crossing is a trademark of Nintendo. This project is not affiliated with or endorsed by Nintendo, and it contains no game data: you need your own copy of the game.
