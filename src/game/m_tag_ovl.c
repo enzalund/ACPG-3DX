@@ -3571,20 +3571,26 @@ static void mTG_send_proc(Submenu* submenu, mSM_MenuInfo_c* menu_info) {
     Submenu_Item_c* item_p = submenu->item_p;
 
     {
-      int i;
+        int i;
+        int marks = 0; /* one bit per marked slot */
 
-      int extra = mTG_3ds_send_room() - 1; /* the letter "Send" was chosen on takes one place */
+        for (i = 0; i < mPr_INVENTORY_MAIL_COUNT; i++) {
+            int marked = FALSE;
 
-      ac3ds_send_queue = 0;
-      for (i = 0; i < mPr_INVENTORY_MAIL_COUNT; i++) {
-        int marked = FALSE;
-
-        mTG_mark_mainX(submenu, menu_info, mTG_TABLE_MAIL, i, mTG_MARK_CHK, &marked);
-        if (marked && i != idx && extra > 0) {
-            extra--;
-            ac3ds_send_queue |= 1 << i;
+            mTG_mark_mainX(submenu, menu_info, mTG_TABLE_MAIL, i, mTG_MARK_CHK, &marked);
+            if (marked) {
+                marks |= 1 << i;
+            }
         }
-      }
+
+        /* With letters marked, only those are sent, even if "Send" was chosen on another one. */
+        if (marks != 0 && (marks & (1 << idx)) == 0) {
+            for (idx = 0; (marks & (1 << idx)) == 0; idx++) {
+            }
+            mail = &Now_Private->mail[idx];
+        }
+
+        ac3ds_send_queue = marks & ~(1 << idx); /* the rest go after this one */
     }
     mail->content.font = mMl_FONT_RECV;
     mMl_copy_mail(&submenu->mail, mail);
