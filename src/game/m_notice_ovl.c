@@ -174,7 +174,7 @@ static void mNT_Play_page_read(Submenu* submenu, mSM_MenuInfo_c* menu_info, mNT_
         sAdo_SysTrgStart(0x5F);
         mSM_open_submenu_new2(submenu, mSM_OVL_EDITOR, mED_TYPE_NOTICE, 32, notice_ovl->post.message,
                               sizeof(notice_ovl->post.message));
-    } else if ((chkTrigger(BUTTON_B) | chkTrigger(BUTTON_START))) {
+    } else if (chkTrigger(BUTTON_B)) {
         (*submenu->overlay->move_chg_base_proc)(menu_info, mSM_MOVE_OUT_TOP);
         sAdo_SysTrgStart(0x17D);
     }

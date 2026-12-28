@@ -485,7 +485,7 @@ static void mCD_MVPL_select(Submenu* submenu, mSM_MenuInfo_c* menu_info) {
     mCD_Ovl_c* calendar = submenu->overlay->calendar_ovl;
     u32 trigger = submenu->overlay->menu_control.trigger;
 
-    if ((trigger & BUTTON_B) || (trigger & BUTTON_START)) {
+    if (trigger & BUTTON_B) {
         (*submenu->overlay->move_chg_base_proc)(menu_info, mSM_MOVE_OUT_TOP);
         sAdo_SysTrgStart(NA_SE_17D);
     } else {

@@ -438,7 +438,7 @@ static void mDI_Play_editor_in(Submenu* submenu, mSM_MenuInfo_c* menu_info, mDI_
 static void mDI_Play_read(Submenu* submenu, mSM_MenuInfo_c* menu_info, mDI_Ovl_c* diary_ovl) {
     mDI_roll_control_read(submenu, menu_info);
 
-    if ((getTrigger() & (BUTTON_A | BUTTON_B | BUTTON_START)) != 0) {
+    if ((getTrigger() & (BUTTON_A | BUTTON_B)) != 0) {
         if ((getTrigger() & (BUTTON_B)) != 0 || menu_info->data0 == 1) {
             if (menu_info->data0 == 1) {
                 sAdo_SysTrgStart(NA_SE_5F);

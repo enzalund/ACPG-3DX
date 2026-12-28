@@ -833,9 +833,9 @@ static void mBD_move_Wait(Submenu* submenu, mSM_MenuInfo_c* menu_info) {
     f32 tx;
     f32 ty;
 
-    if ((getTrigger() & (BUTTON_A | BUTTON_B | BUTTON_START)) || mTG_3ds_take_tap(&tx, &ty)) {
+    if ((getTrigger() & (BUTTON_A | BUTTON_B)) || mTG_3ds_take_tap(&tx, &ty)) {
 #else
-    if ((getTrigger() & (BUTTON_A | BUTTON_B | BUTTON_START))) {
+    if ((getTrigger() & (BUTTON_A | BUTTON_B))) {
 #endif
         (*submenu->overlay->move_chg_base_proc)(menu_info, mSM_MOVE_OUT_TOP);
         sAdo_SysTrgStart(0x5F);

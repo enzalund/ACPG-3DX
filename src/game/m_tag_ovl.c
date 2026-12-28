@@ -5396,7 +5396,7 @@ static void mTG_mv_priceSet(Submenu* submenu, mSM_MenuInfo_c* menu_info, mTG_tag
     u32 trigger = submenu->overlay->menu_control.trigger;
     int price = submenu->overlay->haniwa_ovl->price;
 
-    if ((trigger & (BUTTON_B | BUTTON_START | BUTTON_Y)) != 0) {
+    if ((trigger & (BUTTON_B | BUTTON_Y)) != 0) {
         mTG_Ovl_c* tag_ovl = submenu->overlay->tag_ovl;
         mTG_tag_c* last_tag = &tag_ovl->tags[tag_ovl->sel_tag_idx - 1];
 
@@ -8048,7 +8048,7 @@ static void mTG_move_move(Submenu* submenu, mSM_MenuInfo_c* menu_info, mTG_tag_c
 static void mTG_move_base(Submenu* submenu, mSM_MenuInfo_c* menu_info, mTG_tag_c* tag) {
     u32 trigger = submenu->overlay->menu_control.trigger;
 
-    if (trigger & (BUTTON_B | BUTTON_START | BUTTON_X)) {
+    if (trigger & (BUTTON_B | BUTTON_X)) {
         mTG_move_cancel(submenu, menu_info, tag);
     } else if (trigger & BUTTON_A) {
         mTG_move_decide(submenu, menu_info, tag);
@@ -8319,7 +8319,7 @@ static void mTG_move_delete(Submenu* submenu, mTG_tag_c* tag) {
 static void mTG_select_tag_base(Submenu* submenu, mSM_MenuInfo_c* menu_info, mTG_tag_c* tag) {
     u32 trigger = submenu->overlay->menu_control.trigger;
 
-    if (trigger & (BUTTON_B | BUTTON_START | BUTTON_X)) {
+    if (trigger & (BUTTON_B | BUTTON_X)) {
         if (menu_info->menu_type == mSM_OVL_INVENTORY && menu_info->data0 == mSM_IV_OPEN_QUEST) {
             mTG_close_window(submenu, menu_info, TRUE);
         } else {

@@ -902,7 +902,7 @@ static void mMP_move_Play(Submenu* submenu, mSM_MenuInfo_c* menu) {
     mMP_Ovl_c* map_ovl = ovl->map_ovl;
     int cursor_moved = FALSE;
 
-    if ((trigger & (BUTTON_A | BUTTON_B | BUTTON_START)) || (menu->data0 == 1 && (trigger & BUTTON_X))) {
+    if ((trigger & (BUTTON_A | BUTTON_B)) || (menu->data0 == 1 && (trigger & BUTTON_X))) {
         (*ovl->move_chg_base_proc)(menu, mSM_MOVE_OUT_TOP);
         sAdo_SysTrgStart(0x17D);
     } else if (trigger & BUTTON_CLEFT) {

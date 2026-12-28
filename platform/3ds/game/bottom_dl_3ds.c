@@ -79,8 +79,10 @@ void bottom_dl_build_menu(GAME* game, const void* context)
 {
     Submenu* submenu = (Submenu*)context;
     int type = submenu->current_menu_type;
-    if (type == mSM_OVL_WARNING || type == mSM_OVL_MAILBOX || type == mSM_OVL_EDITENDCHK) {
-      type = submenu->overlay->menu_info[type].pre_menu_type; /* the menu underneath */
+    /* pop-ups and the mailbox take their size from the menu underneath, however deep */
+    for (int depth = 0; depth < 4 && (type == mSM_OVL_WARNING || type == mSM_OVL_MAILBOX || type == mSM_OVL_EDITENDCHK);
+         depth++) {
+      type = submenu->overlay->menu_info[type].pre_menu_type;
     }
     if (type == mSM_OVL_NONE) {
       ac3ds_menu_zoom = ac3ds_menu_shown_zoom; /* closing: keep the size it had */

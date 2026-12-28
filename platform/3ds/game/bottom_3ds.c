@@ -289,6 +289,12 @@ void bottom3ds_touch_held(bool held)
     static bool from_before;
 
     from_before = held && (from_before || !B.menu_open);
+
+    /* Start (or Select) presses the Save button, while it's showing. */
+    if (B.ready && !B.menu_open && B.view == BOTTOM_MAP && B.save_shown &&
+        (hidKeysDown() & (KEY_START | KEY_SELECT)) != 0) {
+        quick_save3ds_start(); /* checks again: does nothing if it can't */
+    }
     if (B.ready && B.menu_open && !from_before) {
         touchPosition t = { 0, 0 };
         if (held) {
@@ -313,20 +319,10 @@ void bottom3ds_touch_held(bool held)
     }
 }
 
-/* Debounced: a tool's swing blocks START for a moment and would blink the Save button. */
+/* No delay: the button follows whether you can save right now. */
 static bool save_looks_available(void)
 {
-    bool usable = B.view == BOTTOM_MAP && quick_save3ds_available();
-    if (usable == B.save_shown || B.save_fresh) {
-        B.save_shown = usable;
-        B.save_fresh = false;
-        B.save_change = debounce_done(B.save_change);
-    } else if (!B.save_change.pending) {
-        B.save_change = debounce_change(B.save_change, clock3ds_ms());
-    } else if (debounce_due(B.save_change, clock3ds_ms(), SAVE_STEADY_MS)) {
-        B.save_shown = usable;
-        B.save_change = debounce_done(B.save_change);
-    }
+    B.save_shown = B.view == BOTTOM_MAP && quick_save3ds_available();
     return B.save_shown;
 }
 

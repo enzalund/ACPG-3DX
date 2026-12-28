@@ -156,7 +156,7 @@ extern void mMsg_3ds_draw_nameplate(GRAPH* graph, u8 r, u8 g, u8 b) {
 #include "m_choice.h"
 #include "m_event.h"
 
-#define CHOICE_ZOOM 1.25f /* size of the answer box and its text */
+#define CHOICE_ZOOM 1.2f /* size of the answer box and its text */
 /* The box's centre before zooming, chosen so that its top stays near the top of the screen. */
 #define CHOICE_CENTRE_Y(num) (120.0f + (30.0f + 8.0f * CHOICE_ZOOM * (num) - 120.0f) / CHOICE_ZOOM)
 

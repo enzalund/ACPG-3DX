@@ -273,7 +273,11 @@ extern void mSM_submenu_ctrl(GAME_PLAY* play) {
     }
 
     open_inventory = FALSE;
+#ifdef TARGET_3DS
+    if (chkTrigger(mSM_INV_BUTTON_1)) { /* Start saves instead of opening the inventory */
+#else
     if (chkTrigger(mSM_INV_BUTTON_0) || chkTrigger(mSM_INV_BUTTON_1)) {
+#endif
         open_inventory = TRUE;
     }
 
