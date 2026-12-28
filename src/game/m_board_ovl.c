@@ -828,7 +828,15 @@ static void mBD_move_Move(Submenu* submenu, mSM_MenuInfo_c* menu_info) {
 }
 
 static void mBD_move_Wait(Submenu* submenu, mSM_MenuInfo_c* menu_info) {
+#ifdef TARGET_3DS
+    extern int mTG_3ds_take_tap(f32* x, f32* y);
+    f32 tx;
+    f32 ty;
+
+    if ((getTrigger() & (BUTTON_A | BUTTON_B | BUTTON_START)) || mTG_3ds_take_tap(&tx, &ty)) {
+#else
     if ((getTrigger() & (BUTTON_A | BUTTON_B | BUTTON_START))) {
+#endif
         (*submenu->overlay->move_chg_base_proc)(menu_info, mSM_MOVE_OUT_TOP);
         sAdo_SysTrgStart(0x5F);
     }

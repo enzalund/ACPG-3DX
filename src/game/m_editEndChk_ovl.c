@@ -47,6 +47,29 @@ static void mEE_move_Play(Submenu* submenu, mSM_MenuInfo_c* menu_info) {
     int max_answer_no = data->answer_num - 1;
     f32 dt = gamePT->graph->dt_num_60fps_frames;
 
+#ifdef TARGET_3DS
+    {
+        extern int mTG_3ds_take_tap(f32* x, f32* y);
+        f32 tx;
+        f32 ty;
+
+        if (mTG_3ds_take_tap(&tx, &ty)) {
+            if (editEndChk_ovl->moving_in == FALSE) {
+                trigger |= BUTTON_A; /* past the question */
+            } else if (editEndChk_ovl->scale >= 1.0f) {
+                /* where the answers are drawn */
+                f32 left = 160.0f + menu_info->position[0] + data->answer_x + data->char_x;
+                f32 top = 120.0f - (menu_info->position[1] + data->answer_y) - data->char_y;
+
+                if (tx >= left - 12.0f && tx < left + 90.0f && ty >= top && ty < top + 16.0f * data->answer_num) {
+                    editEndChk_ovl->selected_answer = (int)((ty - top) / 16.0f);
+                    trigger |= BUTTON_A;
+                }
+            }
+        }
+    }
+#endif
+
     if ((trigger & BUTTON_B)) {
         sAdo_SysTrgStart(0x1003);
         menu_info->proc_status = mSM_OVL_PROC_MOVE;

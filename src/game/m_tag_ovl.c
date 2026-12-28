@@ -4200,6 +4200,10 @@ static void mTG_free_proc(Submenu* submenu, mSM_MenuInfo_c* menu_info) {
     mTG_set_trade_cond(submenu, menu_info, mHm_HANIWA_TRADE_0, 0);
 }
 
+#ifdef TARGET_3DS
+static int s_catch_most; /* the next Bell pouch pick-up takes the biggest bag it can */
+#endif
+
 static void mTG_catch_proc(Submenu* submenu, mSM_MenuInfo_c* menu_info) {
     mTG_Ovl_c* tag_ovl = submenu->overlay->tag_ovl;
     mTG_tag_c* tag = &tag_ovl->tags[0];
@@ -4253,6 +4257,17 @@ static void mTG_catch_proc(Submenu* submenu, mSM_MenuInfo_c* menu_info) {
                 item_p = &Now_Private->equipment;
                 break;
             case mTG_TABLE_MONEY:
+#ifdef TARGET_3DS
+                if (s_catch_most) {
+                    s_catch_most = FALSE;
+                    /* make_money_sack refuses a bag the wallet can't cover */
+                    if (mTG_make_money_sack(submenu, menu_info, ITM_MONEY_30000) ||
+                        mTG_make_money_sack(submenu, menu_info, ITM_MONEY_10000) ||
+                        mTG_make_money_sack(submenu, menu_info, ITM_MONEY_1000)) {
+                        return;
+                    }
+                }
+#endif
                 mTG_make_money_sack(submenu, menu_info, ITM_MONEY_100);
                 return;
             case mTG_TABLE_NEEDLEWORK:
@@ -7758,6 +7773,10 @@ extern int mTG_3ds_drag_state(f32* x, f32* y) {
 }
 
 extern void mTG_3ds_stylus(int down, int px, int py) {
+    if (s_tap_frames > 0) {
+        s_tap_frames--; /* a tap nobody wanted expires */
+    }
+
     if (down) {
         s_now_x = (px - 160) / ac3ds_menu_shown_zoom;
         s_now_y = (120 - py) / ac3ds_menu_shown_zoom;
@@ -7776,7 +7795,7 @@ extern void mTG_3ds_stylus(int down, int px, int py) {
         /* lifted without moving: a tap */
         s_tap_x = s_start_x;
         s_tap_y = s_start_y;
-        s_tap_frames = 3;
+        s_tap_frames = 4;
     }
     s_down = down;
 }
@@ -7914,12 +7933,17 @@ static void mTG_3ds_tap_cursor(Submenu* submenu, mSM_MenuInfo_c* menu_info, mTG_
             }
             if (s_drag_wait == 0) {
                 if (ready && mTG_3ds_point(submenu, menu_info, tag, s_start_x, s_start_y)) {
-                    s_drag_wait = 2;
+                    if (tag->table == mTG_TABLE_MONEY && Now_Private->inventory.wallet < 100) {
+                        s_drag = DRAG_HOVER; /* nothing to take out */
+                    } else {
+                        s_drag_wait = 2;
+                    }
                 } else if (ready) {
                     s_drag = DRAG_HOVER; /* didn't start on a slot */
                 }
             } else if (--s_drag_wait == 0) {
                 *trigger |= BUTTON_L;
+                s_catch_most = tag->table == mTG_TABLE_MONEY;
                 s_drag = DRAG_CARRY;
                 s_drag_wait = 2;
             }
