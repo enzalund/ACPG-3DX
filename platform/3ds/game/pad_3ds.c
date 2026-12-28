@@ -49,6 +49,9 @@ static N3dsInput read_3ds_input(void)
     if (AC3DS_DEBUG && (held & KEY_SELECT)) { /* SELECT + L/R/START are hotkeys */
         held &= ~(u32)(KEY_L | KEY_R | KEY_START);
     }
+    if (!AC3DS_DEBUG && (held & KEY_SELECT)) { /* Select is a second Start */
+        held |= KEY_START;
+    }
     {
         extern int bottom3ds_tap_button(int touching);
         int button = bottom3ds_tap_button((held & KEY_TOUCH) != 0);
