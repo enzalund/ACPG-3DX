@@ -156,14 +156,16 @@ extern void mMsg_3ds_draw_nameplate(GRAPH* graph, u8 r, u8 g, u8 b) {
 #include "m_choice.h"
 #include "m_event.h"
 
-#define CHOICE_ZOOM 1.2f
+#define CHOICE_ZOOM 1.5f /* size of the answer box and its text */
+/* The box's centre before zooming, chosen so that its top stays near the top of the screen. */
+#define CHOICE_CENTRE_Y(num) (120.0f + (30.0f + 8.0f * CHOICE_ZOOM * (num) - 120.0f) / CHOICE_ZOOM)
 
 extern void ac3ds_choice_build(GAME* game, const void* context) {
     extern f32 ac3ds_menu_zoom;
     mChoice_c* choice = (mChoice_c*)context;
     mChoice_c saved = *choice;
     f32 dx = 160.0f - choice->center_x; /* draw it mid-screen */
-    f32 dy = 36.0f + 8.0f * choice->data.choice_num - choice->center_y; /* near the top */
+    f32 dy = CHOICE_CENTRE_Y(choice->data.choice_num) - choice->center_y; /* near the top */
 
     choice->center_x += dx;
     choice->center_y += dy;
@@ -188,7 +190,7 @@ extern int ac3ds_dialogue_button(int px, int py) {
     if (mChoice_check_main_normal(choice)) {
         f32 y = 120.0f + (py - 120) / CHOICE_ZOOM;
         /* the text's position is relative to the window's centre */
-        f32 top = 36.0f + 8.0f * choice->data.choice_num + (choice->text_y - 120.0f);
+        f32 top = CHOICE_CENTRE_Y(choice->data.choice_num) + (choice->text_y - 120.0f);
 
         if (px > 40 && px < 280 && y >= top && y < top + 16.0f * choice->data.choice_num) {
             choice->selected_choice_idx = (int)((y - top) / 16.0f);

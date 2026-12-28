@@ -3573,12 +3573,15 @@ static void mTG_send_proc(Submenu* submenu, mSM_MenuInfo_c* menu_info) {
     {
       int i;
 
+      int extra = mTG_3ds_send_room() - 1; /* the letter "Send" was chosen on takes one place */
+
       ac3ds_send_queue = 0;
       for (i = 0; i < mPr_INVENTORY_MAIL_COUNT; i++) {
         int marked = FALSE;
 
         mTG_mark_mainX(submenu, menu_info, mTG_TABLE_MAIL, i, mTG_MARK_CHK, &marked);
-        if (marked && i != idx) {
+        if (marked && i != idx && extra > 0) {
+            extra--;
             ac3ds_send_queue |= 1 << i;
         }
       }
@@ -7481,6 +7484,15 @@ static int mTG_check_move_proc(Submenu* submenu, mTG_tag_c* tag) {
     return res;
 }
 
+#ifdef TARGET_3DS
+/* Letters the post office can still take: it holds five. */
+static int mTG_3ds_send_room(void) {
+    extern int mPO_get_keep_mail_sum(void);
+
+    return 5 - mPO_get_keep_mail_sum();
+}
+#endif
+
 static void mTG_mark_proc(Submenu* submenu, mSM_MenuInfo_c* menu_info, mTG_tag_c* tag) {
     mTG_Ovl_c* tag_ovl = submenu->overlay->tag_ovl;
     int chk_result;
@@ -7488,6 +7500,25 @@ static void mTG_mark_proc(Submenu* submenu, mSM_MenuInfo_c* menu_info, mTG_tag_c
 
     if (mTG_check_hand_condition(submenu) && mTG_check_move_proc(submenu, tag) &&
         mTG_mark_main(submenu, menu_info, mTG_MARK_CHK, &chk_result)) {
+#ifdef TARGET_3DS
+        if (chk_result == FALSE && menu_info->menu_type == mSM_OVL_INVENTORY &&
+            menu_info->data0 == mSM_IV_OPEN_SEND_MAIL) {
+            int selected = 0;
+            int i;
+
+            for (i = 0; i < mPr_INVENTORY_MAIL_COUNT; i++) {
+                int marked = FALSE;
+
+                mTG_mark_mainX(submenu, menu_info, mTG_TABLE_MAIL, i, mTG_MARK_CHK, &marked);
+                selected += marked != FALSE;
+            }
+
+            if (selected >= mTG_3ds_send_room()) {
+                sAdo_SysTrgStart(MONO(NA_SE_A)); /* no room for another */
+                return;
+            }
+        }
+#endif
         if (mTG_mark_main(submenu, menu_info, mTG_MARK_RVS, &chk_rvs_result)) {
             if (chk_result != chk_rvs_result) {
                 if (chk_result == FALSE) {
