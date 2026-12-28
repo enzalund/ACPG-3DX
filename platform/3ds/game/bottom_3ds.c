@@ -285,7 +285,11 @@ void bottom3ds_touch(int x, int y)
 
 void bottom3ds_touch_held(bool held)
 {
-    if (B.ready && B.menu_open) {
+    /* A touch that began before the menu opened (answering a shopkeeper, say) isn't meant for it. */
+    static bool from_before;
+
+    from_before = held && (from_before || !B.menu_open);
+    if (B.ready && B.menu_open && !from_before) {
         touchPosition t = { 0, 0 };
         if (held) {
             hidTouchRead(&t);

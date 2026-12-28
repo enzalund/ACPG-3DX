@@ -3572,25 +3572,16 @@ static void mTG_send_proc(Submenu* submenu, mSM_MenuInfo_c* menu_info) {
 
     {
         int i;
-        int marks = 0; /* one bit per marked slot */
 
+        ac3ds_send_queue = 0;
         for (i = 0; i < mPr_INVENTORY_MAIL_COUNT; i++) {
             int marked = FALSE;
 
             mTG_mark_mainX(submenu, menu_info, mTG_TABLE_MAIL, i, mTG_MARK_CHK, &marked);
-            if (marked) {
-                marks |= 1 << i;
+            if (marked && i != idx) {
+                ac3ds_send_queue |= 1 << i;
             }
         }
-
-        /* With letters marked, only those are sent, even if "Send" was chosen on another one. */
-        if (marks != 0 && (marks & (1 << idx)) == 0) {
-            for (idx = 0; (marks & (1 << idx)) == 0; idx++) {
-            }
-            mail = &Now_Private->mail[idx];
-        }
-
-        ac3ds_send_queue = marks & ~(1 << idx); /* the rest go after this one */
     }
     mail->content.font = mMl_FONT_RECV;
     mMl_copy_mail(&submenu->mail, mail);
@@ -7828,6 +7819,10 @@ static int mTG_3ds_point(Submenu* submenu, mSM_MenuInfo_c* menu_info, mTG_tag_c*
         if ((table == mTG_TABLE_COLLECT && !collection_page) ||
             (collection_page && table != mTG_TABLE_COLLECT && table != mTG_TABLE_WCHANGE) ||
             !mTG_move_check_hand_item(submenu, table) ||
+            /* selling and the like are about pocket items only, as with the D-pad */
+            (menu_info->menu_type == mSM_OVL_INVENTORY && table != mTG_TABLE_ITEM &&
+             (menu_info->data0 == mSM_IV_OPEN_SELL || menu_info->data0 == mSM_IV_OPEN_GIVE ||
+              menu_info->data0 == mSM_IV_OPEN_TAKE)) ||
             /* a carried letter can only go in a letter slot */
             (!mTG_check_hand_condition(submenu) && (table == mTG_TABLE_CPMAIL_WC || table == mTG_TABLE_CPMAIL_TI))) {
             continue;
