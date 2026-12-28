@@ -2577,6 +2577,12 @@ static void* Player_actor_get_door_label(GAME* game) {
 
 static void Player_actor_BGcheck_common_type1(ACTOR* actorx) {
     mCoBG_BgCheckControll(NULL, actorx, 18.0f, 0.0f, TRUE, FALSE, 1);
+#ifdef TARGET_3DS
+    /* With the continuous camera there's no edge to hold the player behind (walking already ignores it). */
+    if (g_mPlib_wade_disabled && mEv_CheckTitleDemo() <= 0) {
+        return;
+    }
+#endif
     Player_actor_CorrectWadeBlockBorder(actorx);
 }
 
