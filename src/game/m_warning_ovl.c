@@ -270,6 +270,32 @@ static void mWR_move_Play(Submenu* submenu, mSM_MenuInfo_c* menu_info) {
   u32 trigger = submenu->overlay->menu_control.trigger;
   mWR_Ovl_c* warning_ovl = submenu->overlay->warning_ovl;
 
+#ifdef TARGET_3DS
+  if (menu_info->data0 == 0) { /* the Yes / No pop-up */
+    extern int mTG_3ds_take_tap(f32* x, f32* y);
+    f32 tx;
+    f32 ty;
+
+    if (mTG_3ds_take_tap(&tx, &ty) && warning_ovl->scale >= 1.0f) {
+      /* where the two answers are drawn: lines 3 and 4 */
+      mWR_data_c* data = &wr_win_data[0];
+      f32 left = 160.0f + menu_info->position[0] - data->scale_x * 120.0f;
+      f32 y = 120.0f - menu_info->position[1] - data->scale_y * 60.0f;
+      int i;
+
+      for (i = 0; i < data->num_lines; i++) {
+        f32 x = left + data->lines[i].pos_x;
+
+        y += data->lines[i].pos_y;
+        if (i >= 3 && tx >= x - 14.0f && tx < x + 44.0f && ty >= y - 5.0f && ty < y + 21.0f) {
+          warning_ovl->selected = i - 3;
+          trigger |= BUTTON_A;
+        }
+      }
+    }
+  }
+#endif
+
   if ((trigger & (BUTTON_A | BUTTON_B | BUTTON_START)) != 0) {
     menu_info->proc_status = mSM_OVL_PROC_MOVE;
     menu_info->next_proc_status = mSM_OVL_PROC_END;
