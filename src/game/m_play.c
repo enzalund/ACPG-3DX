@@ -563,6 +563,19 @@ static void move_world_under_menu(GAME* game) {
       last_tool = tool;
       last_frame = play->game_frame;
     }
+    {
+        /* The menu opened mid-walk: brake at the same rate as swinging a tool. */
+        PLAYER_ACTOR* player = GET_PLAYER_ACTOR(play);
+
+        if (player != NULL && (player->now_main_index == mPlayer_INDEX_WALK ||
+                               player->now_main_index == mPlayer_INDEX_RUN ||
+                               player->now_main_index == mPlayer_INDEX_DASH)) {
+            player->actor_class.speed -= 0.32625f;
+            if (player->actor_class.speed < 0.0f) {
+                player->actor_class.speed = 0.0f;
+            }
+        }
+    }
     Actor_info_call_actor(play, &play->actor_info);
     Game_play_camera_proc(play);
     mCoBG_CalcTimerDecalCircle();
